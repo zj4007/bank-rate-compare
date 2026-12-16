@@ -1,0 +1,249 @@
+<view class="container">
+  <view class="header">
+    <view class="title">特种兵</view>
+    <view class="subtitle">私人订制，一对一专属服务</view>
+  </view>
+
+  <view class="vip-requirement">
+    <view class="requirement-icon">🎖️</view>
+    <view class="requirement-text">需要VIP9及以上等级</view>
+  </view>
+
+  <view class="tabs">
+    <view class="tab-item {{ currentTab === 'apply' ? 'active' : '' }}" bindtap="switchTab" data-tab="apply">
+      申请服务
+    </view>
+    <view class="tab-item {{ currentTab === 'my' ? 'active' : '' }}" bindtap="switchTab" data-tab="my">
+      我的申请
+    </view>
+    <view class="tab-item {{ currentTab === 'profits' ? 'active' : '' }}" bindtap="switchTab" data-tab="profits">
+      我的收益
+    </view>
+  </view>
+
+  <view class="content-section" wx:if="{{ currentTab === 'apply' }}">
+    <view class="apply-form">
+      <view class="form-section">
+        <view class="form-title">产品类型</view>
+        <view class="product-types">
+          <view 
+            class="product-type {{ formData.productType === 'fixed' ? 'active' : '' }}"
+            bindtap="selectProductType"
+            data-type="fixed"
+          >
+            <view class="product-icon">🏦</view>
+            <view class="product-name">特色定存</view>
+          </view>
+          <view 
+            class="product-type {{ formData.productType === 'usd' ? 'active' : '' }}"
+            bindtap="selectProductType"
+            data-type="usd"
+          >
+            <view class="product-icon">💵</view>
+            <view class="product-name">美元存款</view>
+          </view>
+          <view 
+            class="product-type {{ formData.productType === 'current' ? 'active' : '' }}"
+            bindtap="selectProductType"
+            data-type="current"
+          >
+            <view class="product-icon">💰</view>
+            <view class="product-name">活钱理财</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="form-section">
+        <view class="form-title">存款金额</view>
+        <view class="form-input-wrapper">
+          <input 
+            class="form-input" 
+            type="digit" 
+            placeholder="请输入存款金额" 
+            value="{{ formData.amount }}"
+            bindinput="onAmountInput"
+          />
+          <view class="form-unit">元</view>
+        </view>
+        <view class="form-hint">建议金额：10万以上可享受更高利率</view>
+      </view>
+
+      <view class="form-section">
+        <view class="form-title">期望期限</view>
+        <view class="term-options">
+          <view 
+            class="term-option {{ formData.term === item ? 'active' : '' }}"
+            wx:for="{{ termOptions }}"
+            wx:key="*this"
+            bindtap="selectTerm"
+            data-term="{{ item }}"
+          >
+            {{ item }}
+          </view>
+        </view>
+      </view>
+
+      <view class="form-section">
+        <view class="form-title">银行偏好（可选）</view>
+        <view class="form-input-wrapper">
+          <input 
+            class="form-input" 
+            placeholder="例如：工商银行、建设银行" 
+            value="{{ formData.bankPreference }}"
+            bindinput="onBankPreferenceInput"
+          />
+        </view>
+      </view>
+
+      <view class="form-section">
+        <view class="form-title">期望利率（可选）</view>
+        <view class="form-input-wrapper">
+          <input 
+            class="form-input" 
+            type="digit" 
+            placeholder="请输入期望利率" 
+            value="{{ formData.rateExpectation }}"
+            bindinput="onRateExpectationInput"
+          />
+          <view class="form-unit">%</view>
+        </view>
+      </view>
+
+      <view class="form-section">
+        <view class="form-title">其他要求（可选）</view>
+        <textarea 
+          class="form-textarea" 
+          placeholder="请输入您的其他要求，例如：是否需要提前支取、是否需要自动续存等"
+          value="{{ formData.otherRequirements }}"
+          bindinput="onOtherRequirementsInput"
+        ></textarea>
+      </view>
+
+      <button class="submit-btn" bindtap="submitApplication">提交申请</button>
+    </view>
+  </view>
+
+  <view class="content-section" wx:if="{{ currentTab === 'my' }}">
+    <view class="application-list">
+      <view 
+        class="application-card" 
+        wx:for="{{ applications }}"
+        wx:key="id"
+        bindtap="goToDetail"
+        data-id="{{ item.id }}"
+      >
+        <view class="app-header">
+          <view class="app-type">
+            {{ item.product_type === 'fixed' ? '特色定存' : item.product_type === 'usd' ? '美元存款' : '活钱理财' }}
+          </view>
+          <view class="app-status status-{{ item.status }}">
+            {{ item.status === 'pending' ? '待审核' : item.status === 'reviewing' ? '审核中' : item.status === 'negotiating' ? '议价中' : item.status === 'approved' ? '已通过' : item.status === 'rejected' ? '已拒绝' : '已完成' }}
+          </view>
+        </view>
+
+        <view class="app-body">
+          <view class="app-info">
+            <view class="info-row">
+              <text class="info-label">存款金额</text>
+              <text class="info-value">{{ item.amount }}元</text>
+            </view>
+            <view class="info-row" wx:if="{{ item.term }}">
+              <text class="info-label">期望期限</text>
+              <text class="info-value">{{ item.term }}</text>
+            </view>
+            <view class="info-row" wx:if="{{ item.bank_preference }}">
+              <text class="info-label">银行偏好</text>
+              <text class="info-value">{{ item.bank_preference }}</text>
+            </view>
+          </view>
+
+          <view class="app-solutions" wx:if="{{ item.solution_count > 0 }}">
+            <view class="solution-count">已有 {{ item.solution_count }} 个方案</view>
+            <view class="solution-hint">点击查看详情</view>
+          </view>
+        </view>
+
+        <view class="app-footer">
+          <text class="app-time">{{ item.created_at }}</text>
+        </view>
+      </view>
+
+      <view class="empty-state" wx:if="{{ applications.length === 0 && !loading }}">
+        <view class="empty-icon">📝</view>
+        <view class="empty-text">暂无申请记录</view>
+        <view class="empty-hint">提交申请后，我们会为您对接银行</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="content-section" wx:if="{{ currentTab === 'profits' }}">
+    <view class="profits-list">
+      <view class="profit-card" wx:for="{{ profits }}" wx:key="id">
+        <view class="profit-header">
+          <view class="profit-name">{{ item.name }}</view>
+          <view class="profit-type">{{ item.product_type === 'fixed' ? '特色定存' : item.product_type === 'usd' ? '美元存款' : '活钱理财' }}</view>
+        </view>
+
+        <view class="profit-body">
+          <view class="profit-main">
+            <view class="profit-rate">
+              <text class="rate-value">{{ item.special_rate }}</text>
+              <text class="rate-unit">%</text>
+            </view>
+            <view class="profit-compare">公开利率 {{ item.public_rate }}%</view>
+            <view class="profit-increase">
+              <text class="increase-icon">↑</text>
+              额外收益 {{ item.rate_increase }}%
+            </view>
+          </view>
+
+          <view class="profit-info">
+            <view class="profit-item">
+              <text class="profit-label">存款金额</text>
+              <text class="profit-value">{{ item.amount }}元</text>
+            </view>
+            <view class="profit-item" wx:if="{{ item.term }}">
+              <text class="profit-label">存款期限</text>
+              <text class="profit-value">{{ item.term }}</text>
+            </view>
+            <view class="profit-item">
+              <text class="profit-label">开始日期</text>
+              <text class="profit-value">{{ item.start_date }}</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="profit-footer">
+          <view class="profit-status status-{{ item.status }}">
+            {{ item.status === 'active' ? '进行中' : item.status === 'completed' ? '已完成' : '已取消' }}
+          </view>
+        </view>
+      </view>
+
+      <view class="empty-state" wx:if="{{ profits.length === 0 && !loading }}">
+        <view class="empty-icon">💰</view>
+        <view class="empty-text">暂无收益记录</view>
+        <view class="empty-hint">申请通过后，享受专属高利率</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="loading" wx:if="{{ loading }}">
+    <view class="loading-spinner"></view>
+    <view class="loading-text">加载中...</view>
+  </view>
+
+  <!-- 法律声明 -->
+  <view class="legal-section">
+    <view class="legal-title">法律声明</view>
+    <view class="legal-content">
+      <view class="legal-paragraph"><strong>服务性质说明</strong>特种兵平台仅作为信息中介服务提供者，为用户提供银行存款产品的信息咨询和一对一专属对接服务，不参与任何资金往来，不接触用户资金，不提供任何理财建议。</view>
+      <view class="legal-paragraph"><strong>产品性质说明</strong>特种兵所推荐的所有产品均为全国主流银行的人民币或美元定期存款产品，不属于理财产品，也不涉及任何理财产品的推荐或销售。</view>
+      <view class="legal-paragraph"><strong>风险免责声明</strong>平台所提供的产品信息均来源于银行官方渠道，仅供参考。用户在接受特种兵服务过程中与银行之间发生的任何业务往来，均由用户与银行自行承担相应责任，平台不承担任何风险责任。</view>
+      <view class="legal-paragraph"><strong>责任边界</strong>平台仅负责提供产品信息咨询、需求匹配和银行对接服务，不干预银行的存款业务操作，不影响银行与用户之间的权利义务关系。</view>
+      <view class="legal-paragraph"><strong>用户权利保障</strong>用户在接受特种兵服务时，应仔细阅读银行相关产品说明书和服务协议，了解产品详情和风险提示，确保自身权益得到充分保障。</view>
+      <view class="legal-paragraph"><strong>信息准确性</strong>平台尽最大努力确保所提供信息的准确性和完整性，但不保证信息的实时性和绝对准确性，具体以银行官方公布信息为准。</view>
+      <view class="legal-paragraph"><strong>法律适用</strong>本服务受中华人民共和国法律管辖，如发生争议，应通过友好协商解决；协商不成的，任何一方均有权向有管辖权的人民法院提起诉讼。</view>
+    </view>
+  </view>
+</view>

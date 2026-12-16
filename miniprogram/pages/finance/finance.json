@@ -1,0 +1,7 @@
+{
+  "usingComponents": {},
+  "navigationBarBackgroundColor": "#1899ff",
+  "navigationBarTitleText": "财务管家",
+  "navigationBarTextStyle": "white",
+  "enablePullDownRefresh": true
+}

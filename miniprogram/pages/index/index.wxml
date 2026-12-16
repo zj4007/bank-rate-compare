@@ -1,0 +1,86 @@
+<view class="container">
+  <view class="watermark">存利比</view>
+  <!-- 头部区域 -->
+  <view class="header">
+    <view class="brand-container">
+      <view class="brand-info">
+        <view class="app-name">存利比</view>
+        <view class="app-slogan">粒粒皆辛苦，利利都入库</view>
+        <view class="app-subtitle">一个全面的银行利率比价平台</view>
+      </view>
+    </view>
+</view>
+
+  <!-- 主要功能区域 - 前3个模块 -->
+  <view class="main-features">
+    <view class="section-header">
+      <text class="section-title-main">银行存款</text>
+      <text class="section-subtitle">为您提供多样化的存款选择</text>
+    </view>
+    <view class="features-grid features-grid-3">
+      <view class="feature-item current-item" bindtap="navigateTo" data-url="/pages/current/current">
+        <view class="feature-icon-wrapper">
+          <image class="feature-icon" src="{{currentIcon}}" mode="aspectFit"></image>
+        </view>
+        <text class="feature-text">活钱理财</text>
+        <text class="feature-desc">灵活存取</text>
+        <view class="feature-badge">推荐</view>
+      </view>
+      <view class="feature-item fixed-item" bindtap="navigateTo" data-url="/pages/fixed/fixed">
+        <view class="feature-icon-wrapper">
+          <image class="feature-icon" src="{{fixedIcon}}" mode="aspectFit"></image>
+        </view>
+        <text class="feature-text">特色定存</text>
+        <text class="feature-desc">稳健收益</text>
+        <view class="feature-badge">优选</view>
+      </view>
+      <view class="feature-item usd-item" bindtap="navigateTo" data-url="/pages/usd/usd">
+        <view class="feature-icon-wrapper">
+          <image class="feature-icon" src="{{usdIcon}}" mode="aspectFit"></image>
+        </view>
+        <text class="feature-text">美元存款</text>
+        <text class="feature-desc">外币存款</text>
+        <view class="feature-badge">美元</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 辅助功能区域 - 后2个模块 -->
+  <view class="auxiliary-features">
+    <view class="section-header">
+      <text class="section-title-main">智能工具</text>
+      <text class="section-subtitle">助您做出明智的理财决策</text>
+    </view>
+    <view class="features-grid features-grid-2">
+      <view class="feature-item calculator-item" bindtap="navigateTo" data-url="/pages/calculator/calculator">
+        <view class="feature-icon-wrapper">
+          <text class="feature-icon-text">🧮</text>
+        </view>
+        <text class="feature-text">收益计算</text>
+        <text class="feature-desc">快速计算</text>
+        <view class="feature-badge">工具</view>
+      </view>
+      <view class="feature-item finance-item" bindtap="navigateTo" data-url="/pages/finance/finance">
+        <view class="feature-icon-wrapper">
+          <text class="feature-icon-text">💼</text>
+        </view>
+        <text class="feature-text">财务管家</text>
+        <text class="feature-desc">智能管理</text>
+        <view class="feature-badge">智能</view>
+      </view>
+    </view>
+</view>
+
+  <!-- 重要通知区域 -->
+  <view class="notification-section">
+    <view class="notification-content">
+      <text class="notification-title">💡 特别说明</text>
+      <text class="notification-text">如需获取更全面、更高利率的存款产品信息，可添加专属服务微信：<text class="highlight">llmbank</text></text>
+      <text class="notification-text">本平台仅展示全国部分主流银行的公示存款利率信息，最终以银行实际执行为准。</text>
+      <text class="notification-text">因银行利率受地域、客户类型、起存金额等因素影响存在差异，平台数据无法全面覆盖所有情况。</text>
+    </view>
+  </view>
+
+  <!-- 智能客服组件 -->
+  <chatbot></chatbot>
+</view>

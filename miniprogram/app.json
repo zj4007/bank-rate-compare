@@ -1,0 +1,47 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/current/current",
+    "pages/fixed/fixed",
+    "pages/usd/usd",
+    "pages/detail/detail",
+    "pages/user/user",
+    "pages/login/login",
+    "pages/admin/admin",
+    "pages/checkin/checkin",
+    "pages/alerts/alerts",
+    "pages/recommendation/recommendation",
+    "pages/achievements/achievements",
+    "pages/calculator/calculator",
+    "pages/groups/groups",
+    "pages/group-detail/group-detail",
+    "pages/special/special",
+    "pages/profit-shares/profit-shares",
+    "pages/profit-share-detail/profit-share-detail",
+    "pages/profit-share-create/profit-share-create",
+    "pages/invitation/invitation",
+    "pages/finance/finance",
+    "pages/user/profile-edit",
+    "pages/user/feedback"
+  ],
+  "tabBar": {
+    "custom": true,
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/user/user",
+        "text": "我的"
+      }
+    ]
+  },
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#4caf50",
+    "navigationBarTitleText": "存利比",
+    "navigationBarTextStyle": "white",
+    "enablePullDownRefresh": true
+  }
+}

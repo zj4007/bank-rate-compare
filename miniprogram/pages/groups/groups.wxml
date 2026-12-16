@@ -1,0 +1,295 @@
+<view class="container">
+  <view class="header">
+    <view class="title">独立团</view>
+    <view class="subtitle">团购议价，享受专属高利率</view>
+  </view>
+
+  <view class="intro-card">
+    <view class="intro-title">什么是独立团？</view>
+    <view class="intro-content">
+      <view class="intro-item">
+        <view class="intro-icon">🎯</view>
+        <view class="intro-text">
+          <view class="intro-label">团购议价</view>
+          <view class="intro-desc">多人组团，集体议价获取更高利率</view>
+        </view>
+      </view>
+      <view class="intro-item">
+        <view class="intro-icon">💰</view>
+        <view class="intro-text">
+          <view class="intro-label">专属优惠</view>
+          <view class="intro-desc">独立团利率比公开利率高0.3%-0.5%</view>
+        </view>
+      </view>
+      <view class="intro-item">
+        <view class="intro-icon">👥</view>
+        <view class="intro-text">
+          <view class="intro-label">门槛更低</view>
+          <view class="intro-desc">VIP1+即可参与，起存金额更低</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- Tab Switcher -->
+  <view class="tab-bar">
+    <view class="tab-item {{ activeTab === 'all' ? 'active' : '' }}" bindtap="switchTab" data-tab="all">
+      全部团
+    </view>
+    <view class="tab-item {{ activeTab === 'my' ? 'active' : '' }}" bindtap="switchTab" data-tab="my">
+      我的团
+    </view>
+  </view>
+
+  <!-- Filter Bar (only show for "all" tab) -->
+  <view class="filter-bar" wx:if="{{ activeTab === 'all' }}">
+    <view class="filter-item {{ currentType === '' ? 'active' : '' }}" bindtap="filterByType" data-type="">
+      全部
+    </view>
+    <view class="filter-item {{ currentType === 'fixed' ? 'active' : '' }}" bindtap="filterByType" data-type="fixed">
+      定存
+    </view>
+    <view class="filter-item {{ currentType === 'usd' ? 'active' : '' }}" bindtap="filterByType" data-type="usd">
+      美元
+    </view>
+  </view>
+
+  <!-- Group List for All Groups -->
+  <view class="swiper-container" wx:if="{{ activeTab === 'all' }}">
+    <swiper class="group-swiper" autoplay="{{false}}" interval="3000" duration="300" current="{{swiperCurrent}}" bindchange="swiperChange" circular="false" indicator-dots="{{true}}" indicator-color="rgba(255,255,255,0.5)" indicator-active-color="#ff9800" style="width: 100%; height: 600px;">
+      <swiper-item wx:for="{{ groups }}" wx:key="id" style="width: 100%; display: flex; justify-content: center; align-items: center;">
+        <view 
+          class="group-card {{ !isVip ? 'non-vip-card' : '' }}" 
+          bindtap="goToDetail"
+          data-id="{{ item.id }}"
+          style="width: 90%; max-width: 380px; margin: 0 auto;"
+        >
+          <view wx:if="{{ !isVip }}" class="vip-restriction-overlay">
+            <view class="vip-restriction-content">
+              <view class="vip-icon">👑</view>
+              <view class="vip-text">仅VIP客户可查看详情</view>
+            </view>
+          </view>
+          <view class="group-header">
+            <view class="bank-info">
+              <view class="group-number">#{{ index + 1 }}号团</view>
+              <view class="bank-badge">{{ item.bank_name }}</view>
+              <view class="group-name">{{ item.name }}</view>
+            </view>
+            <view class="status-badge status-{{ item.status }}">
+              {{ item.status === 'recruiting' ? '招募中' : item.status === 'forming' ? '成团中' : item.status === 'active' ? '进行中' : item.status === 'completed' ? '已完成' : '已取消' }}
+            </view>
+          </view>
+
+          <view class="rate-highlight">
+            <view class="rate-main">
+              <text class="rate-value">{{ item.group_rate }}</text>
+              <text class="rate-unit">%</text>
+            </view>
+            <view class="rate-compare">
+              公开利率 <text class="public-rate">{{ item.public_rate }}%</text>
+            </view>
+            <view class="rate-badge">
+              <text class="badge-icon">🔥</text>
+              提升 {{ item.rate_increase }}%
+            </view>
+          </view>
+
+          <view class="info-grid">
+            <view class="info-card">
+              <view class="info-icon">📅</view>
+              <view class="info-content">
+                <view class="info-label">存款期限</view>
+                <view class="info-value">{{ item.term }}</view>
+              </view>
+            </view>
+            <view class="info-card">
+              <view class="info-icon">💵</view>
+              <view class="info-content">
+                <view class="info-label">起存金额</view>
+                <view class="info-value">{{ item.min_amount }}元</view>
+              </view>
+            </view>
+            <view class="info-card">
+              <view class="info-icon">🏦</view>
+              <view class="info-content">
+                <view class="info-label">开团金额</view>
+                <view class="info-value">{{ item.target_amount }}元</view>
+              </view>
+            </view>
+            <view class="info-card">
+              <view class="info-icon">🎯</view>
+              <view class="info-content">
+                <view class="info-label">已筹金额</view>
+                <view class="info-value">{{ item.current_amount }}元</view>
+              </view>
+            </view>
+          </view>
+
+          <view class="progress-section">
+            <view class="progress-header">
+              <text class="progress-label">金额进度</text>
+              <text class="progress-percent">{{ Math.round(item.current_amount / item.target_amount * 100) }}%</text>
+            </view>
+            <view class="progress-bar">
+              <view class="progress-fill" style="width: {{ item.current_amount / item.target_amount * 100 }}%">
+                <view class="progress-shine"></view>
+              </view>
+            </view>
+            <view class="progress-footer">
+              <text class="progress-text">已筹集 {{ item.current_amount }}元</text>
+              <text class="progress-remaining">还差 {{ item.target_amount - item.current_amount }}元</text>
+            </view>
+          </view>
+
+          <view class="fee-info">
+            <view class="fee-header">
+              <text class="fee-icon">💲</text>
+              <text class="fee-title">服务费用说明</text>
+            </view>
+            <view class="fee-details">
+              <view class="fee-item">
+                <text class="fee-label">收费标准：</text>
+                <text class="fee-value">认购金额的万分之一（0.01%）</text>
+              </view>
+              <view class="fee-item">
+                <text class="fee-label">收取方式：</text>
+                <text class="fee-value">在认购成功后一次性收取</text>
+              </view>
+              <view class="fee-item">
+                <text class="fee-label">费用用途：</text>
+                <text class="fee-value">团组组织、银行对接、服务运营</text>
+              </view>
+            </view>
+          </view>
+          <view class="group-footer">
+            <view class="time-info">
+              <text class="time-icon">⏰</text>
+              <text class="time-text">{{ item.end_time }}</text>
+            </view>
+            <view class="join-btn {{ item.has_joined ? 'joined' : '' }}">
+              {{ item.has_joined ? (item.join_status === 'confirmed' ? '已加入' : '审核中') : '立即加入' }}
+            </view>
+          </view>
+        </view>
+      </swiper-item>
+    </swiper>
+  </view>
+
+  <!-- Group List for My Groups -->
+  <view class="swiper-container" wx:if="{{ activeTab === 'my' }}">
+    <swiper class="group-swiper" autoplay="{{false}}" interval="3000" duration="300" current="{{mySwiperCurrent}}" bindchange="mySwiperChange" circular="false" indicator-dots="{{true}}" indicator-color="rgba(255,255,255,0.5)" indicator-active-color="#ff9800" style="width: 100%; height: 600px;">
+      <swiper-item wx:for="{{ myGroups }}" wx:key="id" style="width: 100%; display: flex; justify-content: center; align-items: center;">
+        <view 
+          class="group-card" 
+          bindtap="goToDetail"
+          data-id="{{ item.id }}"
+          style="width: 90%; max-width: 380px; margin: 0 auto;"
+        >
+          <view class="group-header">
+            <view class="bank-info">
+              <view class="group-number">#{{ index + 1 }}号团</view>
+              <view class="bank-badge">{{ item.bank_name }}</view>
+              <view class="group-name">{{ item.name }}</view>
+            </view>
+            <view class="status-badge status-{{ item.status }}">
+              {{ item.status === 'recruiting' ? '招募中' : item.status === 'forming' ? '成团中' : item.status === 'active' ? '进行中' : item.status === 'completed' ? '已完成' : '已取消' }}
+            </view>
+          </view>
+
+          <view class="rate-highlight">
+            <view class="rate-main">
+              <text class="rate-value">{{ item.group_rate }}</text>
+              <text class="rate-unit">%</text>
+            </view>
+            <view class="rate-compare">
+              公开利率 <text class="public-rate">{{ item.public_rate }}%</text>
+            </view>
+            <view class="rate-badge">
+              <text class="badge-icon">🔥</text>
+              提升 {{ item.rate_increase }}%
+            </view>
+          </view>
+
+          <view class="info-grid">
+            <view class="info-card">
+              <view class="info-icon">📅</view>
+              <view class="info-content">
+                <view class="info-label">存款期限</view>
+                <view class="info-value">{{ item.term }}</view>
+              </view>
+            </view>
+            <view class="info-card">
+              <view class="info-icon">💰</view>
+              <view class="info-content">
+                <view class="info-label">我的认购金额</view>
+                <view class="info-value">{{ item.join_amount }}元</view>
+              </view>
+            </view>
+            <view class="info-card">
+              <view class="info-icon">🏦</view>
+              <view class="info-content">
+                <view class="info-label">开团金额</view>
+                <view class="info-value">{{ item.target_amount }}元</view>
+              </view>
+            </view>
+            <view class="info-card">
+              <view class="info-icon">🎯</view>
+              <view class="info-content">
+                <view class="info-label">已筹金额</view>
+                <view class="info-value">{{ item.current_amount }}元</view>
+              </view>
+            </view>
+          </view>
+
+          <view class="progress-section">
+            <view class="progress-header">
+              <text class="progress-label">成团进度</text>
+              <text class="progress-percent">{{ Math.round(item.current_amount / item.target_amount * 100) }}%</text>
+            </view>
+            <view class="progress-bar">
+              <view class="progress-fill" style="width: {{ item.current_amount / item.target_amount * 100 }}%">
+                <view class="progress-shine"></view>
+              </view>
+            </view>
+            <view class="progress-footer">
+              <text class="progress-text">已筹集 {{ item.current_amount }}元</text>
+              <text class="progress-remaining">还差 {{ item.target_amount - item.current_amount }}元</text>
+            </view>
+          </view>
+
+          <view class="group-footer">
+            <view class="time-info">
+              <text class="time-icon">⏰</text>
+              <text class="time-text">{{ item.end_time }}</text>
+            </view>
+            <view class="join-btn joined">
+              {{ item.join_status === 'confirmed' ? '已成功加入' : '审核中' }}
+            </view>
+          </view>
+        </view>
+      </swiper-item>
+    </swiper>
+  </view>
+
+  <view class="loading" wx:if="{{ loading }}">
+    <view class="loading-spinner"></view>
+    <view class="loading-text">加载中...</view>
+  </view>
+
+  <!-- 法律声明 -->
+  <view class="legal-section">
+    <view class="legal-title">法律声明</view>
+    <view class="legal-content">
+      <view class="legal-paragraph"><strong>服务性质说明</strong>独立团平台仅作为信息中介服务提供者，为用户提供银行存款产品的信息咨询和团购对接服务，不参与任何资金往来，不接触用户资金，不提供任何理财建议。</view>
+      <view class="legal-paragraph"><strong>产品性质说明</strong>独立团所发布的所有团组均为全国主流银行的人民币或美元定期存款产品，不属于理财产品，也不涉及任何理财产品的推荐或销售。</view>
+      <view class="legal-paragraph"><strong>风险免责声明</strong>平台所提供的产品信息均来源于银行官方渠道，仅供参考。用户在参与独立团过程中与银行之间发生的任何业务往来，均由用户与银行自行承担相应责任，平台不承担任何风险责任。</view>
+      <view class="legal-paragraph"><strong>责任边界</strong>平台仅负责提供产品信息咨询、团组组织和银行对接服务，不干预银行的存款业务操作，不影响银行与用户之间的权利义务关系。</view>
+      <view class="legal-paragraph"><strong>用户权利保障</strong>用户参与独立团时，应仔细阅读银行相关产品说明书和服务协议，了解产品详情和风险提示，确保自身权益得到充分保障。</view>
+      <view class="legal-paragraph"><strong>信息准确性</strong>平台尽最大努力确保所提供信息的准确性和完整性，但不保证信息的实时性和绝对准确性，具体以银行官方公布信息为准。</view>
+      <view class="legal-paragraph"><strong>服务费用说明</strong>为确保团组的有效组织和顺利成立，平台将按照用户认购金额的万分之一收取服务费用。此费用仅用于团组组织、银行对接和服务运营等成本支出，不涉及任何资金中介或理财服务费用。</view>
+      <view class="legal-paragraph"><strong>费用收取目的</strong>收取服务费用旨在约束用户理性参与团组，避免随意认购行为影响其他用户的权益和团组的正常成立，确保服务资源的有效利用。</view>
+      <view class="legal-paragraph"><strong>法律适用</strong>本服务受中华人民共和国法律管辖，如发生争议，应通过友好协商解决；协商不成的，任何一方均有权向有管辖权的人民法院提起诉讼。</view>
+    </view>
+  </view>
+</view>

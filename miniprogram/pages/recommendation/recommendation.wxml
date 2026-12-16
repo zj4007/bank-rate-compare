@@ -1,0 +1,72 @@
+<view class="container">
+  <view class="header">
+    <view class="welcome-text">为您推荐</view>
+    <view class="sub-text">基于您的浏览偏好智能推荐</view>
+  </view>
+
+  <view class="tabs">
+    <view class="tab {{ currentTab === 'all' ? 'active' : '' }}" bindtap="switchTab" data-tab="all">
+      全部推荐
+    </view>
+    <view class="tab {{ currentTab === 'current' ? 'active' : '' }}" bindtap="switchTab" data-tab="current">
+      活钱理财
+    </view>
+    <view class="tab {{ currentTab === 'fixed' ? 'active' : '' }}" bindtap="switchTab" data-tab="fixed">
+      特色定存
+    </view>
+    <view class="tab {{ currentTab === 'usd' ? 'active' : '' }}" bindtap="switchTab" data-tab="usd">
+      美元存款
+    </view>
+  </view>
+
+  <view wx:if="{{ loading }}" class="loading-container">
+    <view class="loading-spinner"></view>
+    <text class="loading-text">正在为您生成推荐...</text>
+  </view>
+
+  <view wx:elif="{{ recommendations.length === 0 }}" class="empty-tip">
+    <text class="empty-icon">🎯</text>
+    <text class="empty-text">暂无推荐内容</text>
+    <text class="empty-subtext">浏览更多产品以获取个性化推荐</text>
+  </view>
+
+  <view wx:else class="recommendation-list">
+    <view wx:for="{{ recommendations }}" wx:key="id" class="recommendation-card" bindtap="goToDetail" data-id="{{ item.id }}" data-type="{{ item.type }}">
+      <view class="card-header">
+        <view class="bank-info">
+          <image class="bank-logo" src="{{ item.bankLogo }}" mode="aspectFit"></image>
+          <view class="bank-name">{{ item.bankName }}</view>
+        </view>
+        <view class="match-badge">
+          <text class="match-icon">💡</text>
+          <text class="match-text">{{ item.matchScore }}%匹配</text>
+        </view>
+      </view>
+
+      <view class="card-content">
+        <view class="product-name">{{ item.productName }}</view>
+        <view class="product-terms">
+          <view wx:for="{{ item.terms }}" wx:key="term" wx:for-item="term" class="term-item">
+            <text class="term-label">{{ term.term }}</text>
+            <text class="term-rate">{{ term.rate }}%</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="card-footer">
+        <view class="recommend-reason">
+          <text class="reason-icon">✨</text>
+          <text class="reason-text">{{ item.reason }}</text>
+        </view>
+        <view class="view-btn">查看详情</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="refresh-section">
+    <button class="refresh-btn" bindtap="refreshRecommendations">
+      <text class="refresh-icon">🔄</text>
+      刷新推荐
+    </button>
+  </view>
+</view>

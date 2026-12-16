@@ -1,0 +1,128 @@
+<view class="container">
+  <view class="header">
+    <view class="user-stats">
+      <view class="stat-item">
+        <view class="stat-value">{{ myRank }}</view>
+        <view class="stat-label">我的排名</view>
+      </view>
+      <view class="stat-divider"></view>
+      <view class="stat-item">
+        <view class="stat-value">{{ myPoints }}</view>
+        <view class="stat-label">我的积分</view>
+      </view>
+      <view class="stat-divider"></view>
+      <view class="stat-item">
+        <view class="stat-value">{{ myAchievements }}</view>
+        <view class="stat-label">成就数</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="tabs">
+    <view class="tab {{ currentTab === 'achievements' ? 'active' : '' }}" bindtap="switchTab" data-tab="achievements">
+      我的成就
+    </view>
+    <view class="tab {{ currentTab === 'leaderboard' ? 'active' : '' }}" bindtap="switchTab" data-tab="leaderboard">
+      排行榜
+    </view>
+  </view>
+
+  <view wx:if="{{ currentTab === 'achievements' }}" class="achievements-section">
+    <view class="section-header">
+      <text class="section-title">成就徽章</text>
+      <text class="section-subtitle">已解锁 {{ unlockedCount }}/{{ totalCount }}</text>
+    </view>
+
+    <view wx:if="{{ achievements.length === 0 }}" class="empty-tip">
+      <text class="empty-icon">🏆</text>
+      <text class="empty-text">暂无成就</text>
+      <text class="empty-subtext">完成任务解锁成就徽章</text>
+    </view>
+
+    <view wx:else class="achievements-grid">
+      <view wx:for="{{ achievements }}" wx:key="id" class="achievement-item {{ item.isUnlocked ? 'unlocked' : 'locked' }}" bindtap="showAchievementDetail" data-achievement="{{ item }}">
+        <view class="achievement-icon">{{ item.icon }}</view>
+        <view class="achievement-name">{{ item.name }}</view>
+        <view class="achievement-progress">
+          <view class="progress-bar">
+            <view class="progress-fill" style="width: {{ item.progress }}%"></view>
+          </view>
+          <text class="progress-text">{{ item.progress }}%</text>
+        </view>
+        <view wx:if="{{ item.isUnlocked }}" class="achievement-badge">✓</view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{ currentTab === 'leaderboard' }}" class="leaderboard-section">
+    <view class="section-header">
+      <text class="section-title">积分排行榜</text>
+      <picker mode="selector" range="{{ timeRanges }}" range-key="name" bindchange="onTimeRangeChange">
+        <view class="time-range-picker">
+          {{ currentTimeRange.name }}
+          <text class="picker-arrow">▼</text>
+        </view>
+      </picker>
+    </view>
+
+    <view class="top-three">
+      <view wx:for="{{ topThree }}" wx:key="userId" class="top-item rank-{{ index + 1 }}">
+        <view class="rank-badge">{{ index + 1 }}</view>
+        <image class="user-avatar" src="{{ item.avatar }}" mode="aspectFill"></image>
+        <view class="user-info">
+          <view class="user-name">{{ item.nickname }}</view>
+          <view class="user-points">{{ item.points }}积分</view>
+        </view>
+        <view class="rank-icon">{{ index === 0 ? '🥇' : index === 1 ? '🥈' : '🥉' }}</view>
+      </view>
+    </view>
+
+    <view wx:if="{{ leaderboard.length === 0 }}" class="empty-tip">
+      <text class="empty-icon">📊</text>
+      <text class="empty-text">暂无排行数据</text>
+    </view>
+
+    <view wx:else class="leaderboard-list">
+      <view wx:for="{{ leaderboard }}" wx:key="userId" class="leaderboard-item {{ item.isMe ? 'me' : '' }}">
+        <view class="rank-number">{{ item.rank }}</view>
+        <image class="user-avatar" src="{{ item.avatar }}" mode="aspectFill"></image>
+        <view class="user-info">
+          <view class="user-name">{{ item.nickname }}</view>
+          <view class="user-level">{{ item.levelName }}</view>
+        </view>
+        <view class="user-points">{{ item.points }}</view>
+      </view>
+    </view>
+  </view>
+</view>
+
+<view wx:if="{{ showDetailModal }}" class="modal-mask" bindtap="hideDetail">
+  <view class="modal-content" catchtap="stopPropagation">
+    <view class="modal-header">
+      <text class="modal-title">{{ currentAchievement.name }}</text>
+      <text class="modal-close" bindtap="hideDetail">✕</text>
+    </view>
+    <view class="modal-body">
+      <view class="achievement-detail-icon">{{ currentAchievement.icon }}</view>
+      <view class="achievement-detail-description">{{ currentAchievement.description }}</view>
+      <view class="achievement-detail-reward">
+        <text class="reward-label">奖励：</text>
+        <text class="reward-value">+{{ currentAchievement.points }}积分</text>
+      </view>
+      <view class="achievement-detail-progress">
+        <view class="progress-bar">
+          <view class="progress-fill" style="width: {{ currentAchievement.progress }}%"></view>
+        </view>
+        <text class="progress-text">{{ currentAchievement.progress }}%</text>
+      </view>
+      <view wx:if="{{ currentAchievement.isUnlocked }}" class="achievement-detail-unlocked">
+        <text class="unlocked-icon">✓</text>
+        <text class="unlocked-text">已解锁</text>
+      </view>
+      <view wx:else class="achievement-detail-locked">
+        <text class="locked-icon">🔒</text>
+        <text class="locked-text">未解锁</text>
+      </view>
+    </view>
+  </view>
+</view>

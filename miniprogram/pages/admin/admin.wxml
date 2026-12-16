@@ -1,0 +1,125 @@
+<view class="admin-container">
+  <view class="header">
+    <text class="title">数据管理</text>
+    <view class="last-update">
+      <text>最后更新: {{lastUpdateTime || '未更新'}}</text>
+    </view>
+  </view>
+
+  <view class="actions">
+    <button class="action-btn refresh-btn" bindtap="loadData" disabled="{{loading}}">
+      <text wx:if="{{loading}}">刷新中...</text>
+      <text wx:else>刷新数据</text>
+    </button>
+    <button class="action-btn batch-btn" bindtap="onBatchUpdate">
+      批量更新
+    </button>
+  </view>
+
+  <view class="tabs">
+    <view 
+      class="tab-item {{activeTab === index ? 'active' : ''}}" 
+      wx:for="{{tabs}}" 
+      wx:key="index"
+      bindtap="onTabChange"
+      data-index="{{index}}"
+    >
+      {{item}}
+    </view>
+  </view>
+
+  <view class="content">
+    <view wx:if="{{activeTab === 0}}" class="rate-list">
+      <view class="rate-item" wx:for="{{exchangeRates}}" wx:key="id">
+        <view class="rate-info">
+          <text class="bank-name">{{item.bank_name}}</text>
+          <text class="currency-pair">{{item.currency_pair}}</text>
+        </view>
+        <view class="rate-values">
+          <text class="rate-label">买入: {{item.buy_rate}}</text>
+          <text class="rate-label">卖出: {{item.sell_rate}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{activeTab === 1}}" class="rate-list">
+      <view class="rate-item" wx:for="{{currentRates}}" wx:key="id">
+        <view class="rate-info">
+          <text class="bank-name">{{item.bank_name}}</text>
+          <text class="product-name">{{item.product_name}}</text>
+        </view>
+        <view class="rate-actions">
+          <text class="rate-value">{{item.rate}}%</text>
+          <button class="edit-btn" size="mini" bindtap="onEditRate" data-type="current" data-id="{{item.id}}">编辑</button>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{activeTab === 2}}" class="rate-list">
+      <view class="rate-item" wx:for="{{fixedRates}}" wx:key="id">
+        <view class="rate-info">
+          <text class="bank-name">{{item.bank_name}}</text>
+          <text class="term">{{item.term}}</text>
+        </view>
+        <view class="rate-actions">
+          <text class="rate-value">{{item.rate}}%</text>
+          <button class="edit-btn" size="mini" bindtap="onEditRate" data-type="fixed" data-id="{{item.id}}">编辑</button>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{activeTab === 3}}" class="rate-list">
+      <view class="rate-item" wx:for="{{certificateRates}}" wx:key="id">
+        <view class="rate-info">
+          <text class="bank-name">{{item.bank_name}}</text>
+          <text class="product-name">{{item.product_name}}</text>
+          <text class="term">{{item.term}}</text>
+        </view>
+        <view class="rate-actions">
+          <text class="rate-value">{{item.rate}}%</text>
+          <button class="edit-btn" size="mini" bindtap="onEditRate" data-type="certificate" data-id="{{item.id}}">编辑</button>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{activeTab === 4}}" class="rate-list">
+      <view class="rate-item" wx:for="{{usdRates}}" wx:key="id">
+        <view class="rate-info">
+          <text class="bank-name">{{item.bank_name}}</text>
+          <text class="term">{{item.term}}</text>
+        </view>
+        <view class="rate-actions">
+          <text class="rate-value">{{item.rate}}%</text>
+          <button class="edit-btn" size="mini" bindtap="onEditRate" data-type="usd" data-id="{{item.id}}">编辑</button>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <modal class="edit-modal" wx:if="{{showEditModal}}" bindtap="onCloseModal">
+    <view class="modal-content" catchtap="">
+      <view class="modal-header">
+        <text class="modal-title">编辑利率</text>
+        <text class="close-btn" bindtap="onCloseModal">×</text>
+      </view>
+      <view class="modal-body">
+        <view class="form-item">
+          <text class="form-label">银行:</text>
+          <text class="form-value">{{editingRate.bank_name}}</text>
+        </view>
+        <view class="form-item">
+          <text class="form-label">产品/期限:</text>
+          <text class="form-value">{{editingRate.product_name || editingRate.term}}</text>
+        </view>
+        <view class="form-item">
+          <text class="form-label">利率(%):</text>
+          <input class="form-input" type="digit" value="{{editForm.rate}}" bindinput="onRateInput" placeholder="请输入利率" />
+        </view>
+      </view>
+      <view class="modal-footer">
+        <button class="modal-btn cancel-btn" bindtap="onCloseModal">取消</button>
+        <button class="modal-btn confirm-btn" bindtap="onSaveRate">保存</button>
+      </view>
+    </view>
+  </modal>
+</view>

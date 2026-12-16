@@ -1,0 +1,52 @@
+<view class="container">
+  <view class="detail-header">
+    <view class="bank-info">
+      <text class="bank-name">{{detail.bankName}}</text>
+      <text class="product-name" wx:if="{{detail.productName}}">{{detail.productName}}</text>
+    </view>
+    <view class="update-time">更新时间: {{detail.updateTime}}</view>
+  </view>
+
+  <view class="rate-card">
+    <view class="rate-main">
+      <text class="rate-value">{{detail.rate}}</text>
+      <text class="rate-unit">%</text>
+      <text class="rate-label">{{rateLabel}}</text>
+    </view>
+    <view class="rate-extra" wx:if="{{detail.term}}">
+      <text class="term-badge">{{detail.term}}</text>
+    </view>
+  </view>
+
+  <view class="info-section">
+    <view class="section-title">详细信息</view>
+    <view class="info-list">
+      <view class="info-item" wx:if="{{detail.minAmount}}">
+        <text class="info-label">起存金额</text>
+        <text class="info-value">{{detail.minAmount}}元</text>
+      </view>
+      <view class="info-item" wx:if="{{detail.maxAmount}}">
+        <text class="info-label">最高金额</text>
+        <text class="info-value">{{detail.maxAmount}}元</text>
+      </view>
+      <view class="info-item">
+        <text class="info-label">数据来源</text>
+        <text class="info-value">{{detail.source}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="action-section">
+    <button class="action-btn favorite" bindtap="handleFavorite">
+      {{isFavorite ? '已收藏' : '收藏'}}
+    </button>
+    <button class="action-btn share" open-type="share">
+      分享
+    </button>
+  </view>
+
+  <view class="vip-tip" wx:if="{{!isVip}}">
+    <text>开通VIP会员，享受更多特权</text>
+    <text class="vip-link" bindtap="goVip">立即开通 ></text>
+  </view>
+</view>

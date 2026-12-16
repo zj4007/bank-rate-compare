@@ -1,0 +1,189 @@
+<view class="container">
+  <view class="header">
+    <view class="title">利率趋势</view>
+    <view class="subtitle">查看各银行利率变化趋势</view>
+  </view>
+
+  <view class="tabs">
+    <view 
+      class="tab {{ currentTab === 'current' ? 'active' : '' }}"
+      bindtap="switchTab"
+      data-tab="current"
+    >
+      活钱理财
+    </view>
+    <view 
+      class="tab {{ currentTab === 'fixed' ? 'active' : '' }}"
+      bindtap="switchTab"
+      data-tab="fixed"
+    >
+      特色定存
+    </view>
+    <view 
+      class="tab {{ currentTab === 'usd' ? 'active' : '' }}"
+      bindtap="switchTab"
+      data-tab="usd"
+    >
+      美元存款
+    </view>
+  </view>
+
+  <view class="filter-section">
+    <view class="filter-group">
+      <view class="filter-label">银行</view>
+      <picker 
+        mode="selector" 
+        range="{{ bankOptions }}" 
+        value="{{ bankIndex }}"
+        bindchange="onBankChange"
+      >
+        <view class="picker">
+          {{ bankOptions[bankIndex] }}
+          <text class="picker-arrow">▼</text>
+        </view>
+      </picker>
+    </view>
+
+    <view class="filter-group">
+      <view class="filter-label">期限</view>
+      <picker 
+        mode="selector" 
+        range="{{ termOptions }}" 
+        value="{{ termIndex }}"
+        bindchange="onTermChange"
+      >
+        <view class="picker">
+          {{ termOptions[termIndex] }}
+          <text class="picker-arrow">▼</text>
+        </view>
+      </picker>
+    </view>
+
+    <view class="filter-group">
+      <view class="filter-label">时间范围</view>
+      <picker 
+        mode="selector" 
+        range="{{ timeRangeOptions }}" 
+        range-key="label"
+        value="{{ timeRangeIndex }}"
+        bindchange="onTimeRangeChange"
+      >
+        <view class="picker">
+          {{ timeRangeOptions[timeRangeIndex].label }}
+          <text class="picker-arrow">▼</text>
+        </view>
+      </picker>
+    </view>
+  </view>
+
+  <view wx:if="{{ loading }}" class="loading-container">
+    <view class="loading-spinner"></view>
+    <text class="loading-text">加载中...</text>
+  </view>
+
+  <view wx:elif="{{ chartData.length > 0 }}" class="chart-section">
+    <view class="chart-header">
+      <view class="chart-title">利率走势图</view>
+      <view class="chart-info">
+        <text class="info-label">当前利率:</text>
+        <text class="info-value">{{ currentRate }}%</text>
+        <text class="info-change {{ rateChange >= 0 ? 'up' : 'down' }}">
+          {{ rateChange >= 0 ? '↑' : '↓' }} {{ Math.abs(rateChange) }}%
+        </text>
+      </view>
+    </view>
+
+    <view class="chart-container">
+      <view class="y-axis">
+        <view class="y-label">{{ maxRate }}%</view>
+        <view class="y-label">{{ midRate }}%</view>
+        <view class="y-label">{{ minRate }}%</view>
+      </view>
+
+      <view class="chart-area">
+        <view class="chart-lines">
+          <view class="grid-line"></view>
+          <view class="grid-line"></view>
+          <view class="grid-line"></view>
+        </view>
+
+        <view class="trend-line">
+          <view 
+            wx:for="{{ chartData }}" 
+            wx:key="index"
+            class="trend-point"
+            style="left: {{ item.x }}%; bottom: {{ item.y }}%"
+          >
+            <view class="point"></view>
+            <view class="point-tooltip">
+              <text class="tooltip-date">{{ item.date }}</text>
+              <text class="tooltip-rate">{{ item.rate }}%</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="x-axis">
+          <view 
+            wx:for="{{ chartData }}" 
+            wx:key="index"
+            class="x-label"
+            style="left: {{ item.x }}%"
+          >
+            {{ item.shortDate }}
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:else class="empty-tip">
+    <text class="empty-icon">📊</text>
+    <text class="empty-text">暂无数据</text>
+    <text class="empty-subtext">请选择其他筛选条件</text>
+  </view>
+
+  <view wx:if="{{ chartData.length > 0 }}" class="stats-section">
+    <view class="stats-title">统计数据</view>
+    <view class="stats-grid">
+      <view class="stat-card">
+        <view class="stat-label">最高利率</view>
+        <view class="stat-value high">{{ maxRate }}%</view>
+        <view class="stat-date">{{ maxRateDate }}</view>
+      </view>
+      <view class="stat-card">
+        <view class="stat-label">最低利率</view>
+        <view class="stat-value low">{{ minRate }}%</view>
+        <view class="stat-date">{{ minRateDate }}</view>
+      </view>
+      <view class="stat-card">
+        <view class="stat-label">平均利率</view>
+        <view class="stat-value avg">{{ avgRate }}%</view>
+        <view class="stat-date">-</view>
+      </view>
+      <view class="stat-card">
+        <view class="stat-label">波动幅度</view>
+        <view class="stat-value range">{{ rateRange }}%</view>
+        <view class="stat-date">-</view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{ chartData.length > 0 }}" class="history-section">
+    <view class="history-title">历史记录</view>
+    <view class="history-list">
+      <view 
+        wx:for="{{ chartData }}" 
+        wx:key="index"
+        class="history-item"
+      >
+        <view class="history-date">{{ item.date }}</view>
+        <view class="history-rate">{{ item.rate }}%</view>
+        <view class="history-change">
+          <text wx:if="{{ item.change > 0 }}" class="change up">+{{ item.change }}%</text>
+          <text wx:elif="{{ item.change < 0 }}" class="change down">{{ item.change }}%</text>
+          <text wx:else class="change stable">0%</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

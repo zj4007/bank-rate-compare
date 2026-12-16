@@ -1,0 +1,13 @@
+<svg width="400" height="200" viewBox="0 0 400 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="400" height="200" rx="16" fill="url(#paint0_linear)"/>
+  <path d="M60 100C60 77.9086 77.9086 60 100 60H300C322.091 60 340 77.9086 340 100C340 122.091 322.091 140 300 140H100C77.9086 140 60 122.091 60 100Z" fill="white" fill-opacity="0.2"/>
+  <circle cx="200" cy="100" r="30" fill="white" fill-opacity="0.3"/>
+  <path d="M185 90 L195 90 L200 80 L205 90 L215 90 L207 96 L210 106 L200 100 L190 106 L193 96 Z" fill="#8B4513" stroke="#8B4513" stroke-width="2"/>
+  <text x="200" y="140" font-family="Arial" font-size="20" font-weight="bold" fill="#8B4513" text-anchor="middle">VIP会员</text>
+  <defs>
+    <linearGradient id="paint0_linear" x1="0" y1="0" x2="400" y2="200" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFD700"/>
+      <stop offset="1" stop-color="#FFC107"/>
+    </linearGradient>
+  </defs>
+</svg>

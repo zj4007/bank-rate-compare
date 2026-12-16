@@ -1,0 +1,126 @@
+<view class="container">
+  <form bindsubmit="submitShare">
+    <view class="form-section">
+      <view class="section-title">基本信息</view>
+      
+      <view class="form-item">
+        <view class="form-label">分享类型 <text class="required">*</text></view>
+        <picker class="form-picker" mode="selector" range="{{typeOptions}}" range-key="name" value="{{typeIndex}}" bindchange="onTypeChange">
+          <view class="picker-value">{{typeOptions[typeIndex].name}}</view>
+        </picker>
+      </view>
+
+      <view class="form-item">
+        <view class="form-label">银行名称 <text class="required">*</text></view>
+        <input class="form-input" 
+               placeholder="请输入银行名称" 
+               value="{{formData.bank_name}}"
+               bindinput="onInputChange" 
+               data-field="bank_name" />
+      </view>
+
+      <view class="form-item">
+        <view class="form-label">产品类型 <text class="required">*</text></view>
+        <input class="form-input" 
+               placeholder="如：特色定存、美元存款等" 
+               value="{{formData.product_type}}"
+               bindinput="onInputChange" 
+               data-field="product_type" />
+      </view>
+
+      <view class="form-item">
+        <view class="form-label">存款金额 <text class="required">*</text></view>
+        <input class="form-input" 
+               type="digit"
+               placeholder="请输入存款金额" 
+               value="{{formData.amount}}"
+               bindinput="onInputChange" 
+               data-field="amount" />
+      </view>
+
+      <view class="form-item">
+        <view class="form-label">利率 <text class="required">*</text></view>
+        <input class="form-input" 
+               type="digit"
+               placeholder="请输入利率" 
+               value="{{formData.rate}}"
+               bindinput="onInputChange" 
+               data-field="rate" />
+      </view>
+
+      <view class="form-item">
+        <view class="form-label">存款期限</view>
+        <input class="form-input" 
+               placeholder="如：1年、6个月等" 
+               value="{{formData.term}}"
+               bindinput="onInputChange" 
+               data-field="term" />
+      </view>
+
+      <view class="form-item">
+        <view class="form-label">收益金额 <text class="required">*</text></view>
+        <input class="form-input" 
+               type="digit"
+               placeholder="请输入收益金额" 
+               value="{{formData.profit}}"
+               bindinput="onInputChange" 
+               data-field="profit" />
+      </view>
+
+      <view class="form-item">
+        <view class="form-label">收益天数</view>
+        <input class="form-input" 
+               type="number"
+               placeholder="请输入收益天数" 
+               value="{{formData.profit_days}}"
+               bindinput="onInputChange" 
+               data-field="profit_days" />
+      </view>
+    </view>
+
+    <view class="form-section">
+      <view class="section-title">分享内容</view>
+      
+      <view class="form-item">
+        <view class="form-label">分享心得</view>
+        <textarea class="form-textarea" 
+                  placeholder="分享你的理财心得和体验..." 
+                  value="{{formData.content}}"
+                  bindinput="onInputChange" 
+                  data-field="content"
+                  maxlength="500"
+                  show-confirm-bar="{{false}}" />
+        <view class="char-count">{{formData.content.length}}/500</view>
+      </view>
+
+      <view class="form-item">
+        <view class="form-label">收益截图</view>
+        <view class="image-uploader">
+          <view class="upload-btn" bindtap="chooseImage" wx:if="{{!formData.image_url}}">
+            <text class="upload-icon">📷</text>
+            <text class="upload-text">上传截图</text>
+          </view>
+          <view class="uploaded-image" wx:else>
+            <image class="image-preview" src="{{formData.image_url}}" mode="aspectFill"></image>
+            <view class="delete-btn" bindtap="deleteImage">✕</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="form-item">
+        <view class="form-label">匿名分享</view>
+        <switch class="form-switch" 
+                checked="{{formData.is_anonymous}}" 
+                bindchange="onSwitchChange" 
+                data-field="is_anonymous" />
+        <view class="switch-hint">开启后将隐藏你的昵称和头像</view>
+      </view>
+    </view>
+
+    <view class="form-actions">
+      <button class="submit-btn" form-type="submit" loading="{{submitting}}" disabled="{{submitting}}">
+        {{submitting ? '提交中...' : '提交分享'}}
+      </button>
+    </view>
+  </form>
+</view>

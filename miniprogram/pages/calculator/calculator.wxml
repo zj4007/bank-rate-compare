@@ -1,0 +1,308 @@
+<view class="container">
+  <view class="header">
+    <view class="title">💰 收益计算器</view>
+    <view class="subtitle">智能计算，让理财更简单</view>
+  </view>
+
+  <view class="form-section">
+    <view class="form-group">
+      <view class="label">
+        <text>存款金额</text>
+        <text class="required">*</text>
+      </view>
+      <view class="input-wrapper">
+        <input 
+          class="input" 
+          type="digit" 
+          placeholder="请输入存款金额" 
+          value="{{ amount }}"
+          bindinput="onAmountInput"
+        />
+        <view class="unit">元</view>
+      </view>
+      <view class="quick-select">
+        <view 
+          class="quick-tag {{ amount === '10000' ? 'active' : '' }}"
+          bindtap="quickSelectAmount"
+          data-amount="10000"
+        >1万</view>
+        <view 
+          class="quick-tag {{ amount === '50000' ? 'active' : '' }}"
+          bindtap="quickSelectAmount"
+          data-amount="50000"
+        >5万</view>
+        <view 
+          class="quick-tag {{ amount === '100000' ? 'active' : '' }}"
+          bindtap="quickSelectAmount"
+          data-amount="100000"
+        >10万</view>
+        <view 
+          class="quick-tag {{ amount === '200000' ? 'active' : '' }}"
+          bindtap="quickSelectAmount"
+          data-amount="200000"
+        >20万</view>
+        <view 
+          class="quick-tag {{ amount === '500000' ? 'active' : '' }}"
+          bindtap="quickSelectAmount"
+          data-amount="500000"
+        >50万</view>
+      </view>
+    </view>
+
+    <view class="form-group">
+      <view class="label">
+        <text>存款期限</text>
+        <text class="required">*</text>
+      </view>
+      <picker 
+        mode="selector" 
+        range="{{ termOptions }}" 
+        range-key="label"
+        value="{{ termIndex }}"
+        bindchange="onTermChange"
+      >
+        <view class="picker">
+          <text class="picker-text">{{ termOptions[termIndex].label }}</text>
+          <text class="picker-icon">📅</text>
+        </view>
+      </picker>
+    </view>
+
+    <view class="form-group">
+      <view class="label">
+        <text>年利率</text>
+        <text class="required">*</text>
+      </view>
+      <view class="input-wrapper">
+        <input 
+          class="input" 
+          type="digit" 
+          placeholder="请输入年利率" 
+          value="{{ rate }}"
+          bindinput="onRateInput"
+        />
+        <view class="unit">%</view>
+      </view>
+      <view class="quick-select">
+        <view 
+          class="quick-tag {{ rate === '1.5' ? 'active' : '' }}"
+          bindtap="quickSelectRate"
+          data-rate="1.5"
+        >1.5%</view>
+        <view 
+          class="quick-tag {{ rate === '2.0' ? 'active' : '' }}"
+          bindtap="quickSelectRate"
+          data-rate="2.0"
+        >2.0%</view>
+        <view 
+          class="quick-tag {{ rate === '2.5' ? 'active' : '' }}"
+          bindtap="quickSelectRate"
+          data-rate="2.5"
+        >2.5%</view>
+        <view 
+          class="quick-tag {{ rate === '3.0' ? 'active' : '' }}"
+          bindtap="quickSelectRate"
+          data-rate="3.0"
+        >3.0%</view>
+        <view 
+          class="quick-tag {{ rate === '3.5' ? 'active' : '' }}"
+          bindtap="quickSelectRate"
+          data-rate="3.5"
+        >3.5%</view>
+      </view>
+    </view>
+
+    <view class="form-group">
+      <view class="label">计息方式</view>
+      <view class="radio-group">
+        <view 
+          class="radio-item {{ interestType === 'simple' ? 'active' : '' }}"
+          bindtap="selectInterestType"
+          data-type="simple"
+        >
+          <view class="radio-icon">📊</view>
+          <view class="radio-content">
+            <text class="radio-label">单利</text>
+            <text class="radio-desc">利息不产生利息</text>
+          </view>
+          <view class="radio-check {{ interestType === 'simple' ? 'checked' : '' }}">✓</view>
+        </view>
+        <view 
+          class="radio-item {{ interestType === 'compound' ? 'active' : '' }}"
+          bindtap="selectInterestType"
+          data-type="compound"
+        >
+          <view class="radio-icon">📈</view>
+          <view class="radio-content">
+            <text class="radio-label">复利</text>
+            <text class="radio-desc">利息产生利息</text>
+          </view>
+          <view class="radio-check {{ interestType === 'compound' ? 'checked' : '' }}">✓</view>
+        </view>
+      </view>
+    </view>
+
+    <button class="calculate-btn" bindtap="calculate">
+      <text class="btn-icon">🧮</text>
+      <text>开始计算</text>
+    </button>
+  </view>
+
+  <view wx:if="{{ result }}" class="result-section">
+    <view class="result-header">
+      <text class="result-title">计算结果</text>
+      <text class="result-badge">仅供参考</text>
+    </view>
+
+    <view class="result-card">
+      <view class="result-main">
+        <view class="result-item total-item">
+          <view class="result-label">本息合计</view>
+          <view class="result-value total">{{ result.total }} <text class="result-unit">元</text></view>
+        </view>
+        <view class="result-sub">
+          <view class="result-item">
+            <view class="result-label">本金</view>
+            <view class="result-value principal">{{ result.principal }} <text class="result-unit">元</text></view>
+          </view>
+          <view class="result-divider"></view>
+          <view class="result-item">
+            <view class="result-label">利息收益</view>
+            <view class="result-value interest">+{{ result.interest }} <text class="result-unit">元</text></view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="detail-section">
+      <view class="detail-title">收益详情</view>
+      <view class="detail-grid">
+        <view class="detail-card">
+          <view class="detail-icon">📅</view>
+          <view class="detail-info">
+            <text class="detail-label">存款期限</text>
+            <text class="detail-value">{{ result.term }}</text>
+          </view>
+        </view>
+        <view class="detail-card">
+          <view class="detail-icon">📊</view>
+          <view class="detail-info">
+            <text class="detail-label">年利率</text>
+            <text class="detail-value">{{ result.rate }}%</text>
+          </view>
+        </view>
+        <view class="detail-card">
+          <view class="detail-icon">💰</view>
+          <view class="detail-info">
+            <text class="detail-label">计息方式</text>
+            <text class="detail-value">{{ result.interestType }}</text>
+          </view>
+        </view>
+        <view class="detail-card">
+          <view class="detail-icon">📈</view>
+          <view class="detail-info">
+            <text class="detail-label">日均收益</text>
+            <text class="detail-value highlight">{{ result.dailyInterest }} 元</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="chart-section">
+      <view class="chart-title">收益构成</view>
+      <view class="chart-container">
+        <view class="chart-bar">
+          <view 
+            class="bar-fill principal-bar" 
+            style="width: {{ result.principalPercent }}%"
+          ></view>
+          <view 
+            class="bar-fill interest-bar" 
+            style="width: {{ result.interestPercent }}%"
+          ></view>
+        </view>
+        <view class="chart-legend">
+          <view class="legend-item">
+            <view class="legend-dot principal-color"></view>
+            <view class="legend-info">
+              <text class="legend-label">本金</text>
+              <text class="legend-value">{{ result.principalPercent }}%</text>
+            </view>
+          </view>
+          <view class="legend-item">
+            <view class="legend-dot interest-color"></view>
+            <view class="legend-info">
+              <text class="legend-label">利息</text>
+              <text class="legend-value">{{ result.interestPercent }}%</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="compare-section">
+      <view class="compare-title">收益对比</view>
+      <view class="compare-list">
+        <view class="compare-item">
+          <view class="compare-label">活期存款 (0.3%)</view>
+          <view class="compare-value">{{ result.compareCurrent }} 元</view>
+        </view>
+        <view class="compare-item">
+          <view class="compare-label">定期存款 (1.5%)</view>
+          <view class="compare-value">{{ result.compareFixed }} 元</view>
+        </view>
+        <view class="compare-item highlight">
+          <view class="compare-label">当前方案</view>
+          <view class="compare-value">{{ result.interest }} 元</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="history-section" wx:if="{{ history.length > 0 }}">
+    <view class="history-header">
+      <text class="history-title">计算历史</text>
+      <text class="history-clear" bindtap="clearHistory">清空</text>
+    </view>
+    <view class="history-list">
+      <view 
+        class="history-item" 
+        wx:for="{{ history }}" 
+        wx:key="index"
+        bindtap="useHistory"
+        data-index="{{ index }}"
+      >
+        <view class="history-info">
+          <text class="history-amount">{{ item.amount }}元</text>
+          <text class="history-detail">{{ item.term }} · {{ item.rate }}%</text>
+        </view>
+        <view class="history-result">
+          <text class="history-interest">+{{ item.interest }}</text>
+          <text class="history-total">{{ item.total }}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="tips-section">
+    <view class="tips-title">温馨提示</view>
+    <view class="tips-list">
+      <view class="tip-item">
+        <text class="tip-icon">💡</text>
+        <text>计算结果仅供参考，实际收益以银行实际到账为准</text>
+      </view>
+      <view class="tip-item">
+        <text class="tip-icon">📊</text>
+        <text>复利计算假设利息按月复利，实际计息规则可能不同</text>
+      </view>
+      <view class="tip-item">
+        <text class="tip-icon">🏦</text>
+        <text>不同银行产品可能有不同的计息规则和起息时间</text>
+      </view>
+      <view class="tip-item">
+        <text class="tip-icon">📞</text>
+        <text>建议咨询银行客服了解详细产品信息和优惠政策</text>
+      </view>
+    </view>
+  </view>
+</view>

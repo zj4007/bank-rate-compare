@@ -1,0 +1,177 @@
+<view style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-30deg); font-size: 300rpx; font-weight: 900; color: rgba(102, 126, 234, 0.2); pointer-events: none; z-index: 999999; user-select: none;">存利比</view>
+<view class="container">
+  <view class="header">
+    <view class="title">财务管家</view>
+    <view class="subtitle">智能管理您的存款产品</view>
+  </view>
+
+  <view class="overview">
+    <view class="overview-item total-amount">
+      <view class="overview-icon">💰</view>
+      <text class="overview-value">¥{{totalAmount}}</text>
+      <text class="overview-label">总资产</text>
+    </view>
+    <view class="overview-item pending-interest">
+      <view class="overview-icon">📈</view>
+      <text class="overview-value">¥{{pendingInterest}}</text>
+      <text class="overview-label">待收利息</text>
+    </view>
+    <view class="overview-item upcoming-maturity">
+      <view class="overview-icon">⏰</view>
+      <text class="overview-value">{{upcomingMaturity}}</text>
+      <text class="overview-label">即将到期</text>
+    </view>
+  </view>
+
+  <view class="action-buttons">
+    <view class="action-btn add-product" bindtap="addProduct">
+      <text class="btn-icon">➕</text>
+      <text class="btn-text">添加产品</text>
+    </view>
+    <view class="action-btn my-products" bindtap="viewMyProducts">
+      <text class="btn-icon">📋</text>
+      <text class="btn-text">我的产品</text>
+    </view>
+  </view>
+
+  <view class="product-list">
+    <view class="section-title">
+      <text>我的产品</text>
+      <text class="filter" bindtap="showFilter">筛选 ></text>
+    </view>
+    <view class="products-summary" wx:if="{{products.length > 0}}">
+      <view class="summary-item">
+        <text class="summary-label">产品总数</text>
+        <text class="summary-value">{{products.length}}</text>
+      </view>
+      <view class="summary-item">
+        <text class="summary-label">平均利率</text>
+        <text class="summary-value">{{averageRate}}%</text>
+      </view>
+      <view class="summary-item">
+        <text class="summary-label">总收益</text>
+        <text class="summary-value">¥{{totalInterest}}</text>
+      </view>
+    </view>
+    <view class="products">
+      <view class="product-item" wx:for="{{products}}" wx:key="id" bindtap="viewProduct" data-item="{{item}}">
+        <view class="product-header">
+          <text class="bank-name">{{item.bankName}}</text>
+          <text class="product-type {{item.type === 'current' ? 'current' : item.type === 'fixed' ? 'fixed' : 'usd'}}">{{item.type === 'current' ? '活期' : item.type === 'fixed' ? '定期' : '美元'}}</text>
+        </view>
+        <view class="product-info">
+          <text class="product-name">{{item.productName}}</text>
+          <text class="product-amount">¥{{item.amount}}</text>
+        </view>
+        <view class="product-terms">
+          <view class="term-item">
+            <text class="term-label">利率</text>
+            <text class="term-value">{{item.rate}}%</text>
+          </view>
+          <view class="term-item">
+            <text class="term-label">期限</text>
+            <text class="term-value">{{item.term}}</text>
+          </view>
+          <view class="term-item">
+            <text class="term-label">到期</text>
+            <text class="term-value {{item.daysUntilMaturity <= 30 ? 'warning' : ''}}">{{item.daysUntilMaturity}}天</text>
+          </view>
+        </view>
+        <view class="product-footer">
+          <text class="interest">预期利息: ¥{{item.expectedInterest}}</text>
+          <text class="maturity-date">{{item.maturityDate}}</text>
+        </view>
+      </view>
+      <view class="empty-state" wx:if="{{products.length === 0}}">
+        <text class="empty-icon">📭</text>
+        <text class="empty-text">暂无产品</text>
+        <text class="empty-desc">点击"添加产品"开始管理您的存款</text>
+        <view class="empty-btn" bindtap="addProduct">添加产品</view>
+      </view>
+    </view>
+  </view>
+
+  
+</view>
+
+<view class="add-product-modal" wx:if="{{showAddModal}}">
+  <view class="modal-content">
+    <view class="modal-header">
+      <text class="modal-title">{{isEditing ? '编辑产品' : '添加产品'}}</text>
+      <text class="modal-close" bindtap="closeAddModal">✕</text>
+    </view>
+    <view class="modal-body">
+      <view class="form-grid">
+        <view class="form-row">
+          <view class="form-item form-item-half">
+            <text class="form-label">银行名称</text>
+            <input class="form-input" placeholder="请输入银行名称" bindinput="handleInput" data-field="bankName" value="{{newProduct.bankName}}"></input>
+          </view>
+          <view class="form-item form-item-half">
+            <text class="form-label">产品名称</text>
+            <input class="form-input" placeholder="请输入产品名称" bindinput="handleInput" data-field="productName" value="{{newProduct.productName}}"></input>
+          </view>
+        </view>
+        <view class="form-row">
+          <view class="form-item form-item-half">
+            <text class="form-label">产品类型</text>
+            <view class="form-select">
+              <picker class="picker" range="{{productTypes}}" bindchange="handleTypeChange" value="{{newProduct.typeIndex}}">
+                <text class="picker-text">{{productTypes[newProduct.typeIndex]}}</text>
+              </picker>
+            </view>
+          </view>
+          <view class="form-item form-item-half">
+            <text class="form-label">存款期限</text>
+            <view class="form-select">
+              <picker class="picker" range="{{termOptions}}" bindchange="handleTermChange" value="{{newProduct.termIndex}}">
+                <text class="picker-text">{{termOptions[newProduct.termIndex]}}</text>
+              </picker>
+            </view>
+          </view>
+        </view>
+        <view class="form-row">
+          <view class="form-item form-item-half">
+            <text class="form-label">存款金额</text>
+            <view class="form-input-with-unit">
+              <input class="form-input" type="number" placeholder="请输入存款金额" bindinput="handleInput" data-field="amount" value="{{newProduct.amount}}"></input>
+              <text class="input-unit">元</text>
+            </view>
+          </view>
+          <view class="form-item form-item-half">
+            <text class="form-label">年利率</text>
+            <view class="form-input-with-unit">
+              <input class="form-input" type="number" placeholder="请输入年利率" bindinput="handleInput" data-field="rate" value="{{newProduct.rate}}"></input>
+              <text class="input-unit">%</text>
+            </view>
+          </view>
+        </view>
+        <view class="form-row">
+          <view class="form-item form-item-half">
+            <text class="form-label">存款日期</text>
+            <view class="form-date">
+              <picker mode="date" bindchange="handleDateChange" data-field="depositDate" value="{{newProduct.depositDate}}">
+                <text class="picker-text">{{newProduct.depositDate}}</text>
+              </picker>
+            </view>
+          </view>
+          <view class="form-item form-item-half">
+            <text class="form-label">到期日期</text>
+            <view class="form-date">
+              <picker mode="date" bindchange="handleDateChange" data-field="maturityDate" value="{{newProduct.maturityDate}}">
+                <text class="picker-text">{{newProduct.maturityDate}}</text>
+              </picker>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+    <view class="modal-footer">
+      <view class="modal-btn cancel" bindtap="closeAddModal">取消</view>
+      <view class="modal-btn confirm" bindtap="saveProduct">
+        <text class="btn-icon">💾</text>
+        <text>{{isEditing ? '更新' : '保存'}}</text>
+      </view>
+    </view>
+  </view>
+</view>

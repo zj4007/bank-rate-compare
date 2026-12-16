@@ -1,0 +1,132 @@
+<view class="container">
+  <view class="share-detail" wx:if="{{share}}">
+    <view class="share-header">
+      <view class="user-info">
+        <image class="user-avatar {{share.vip_level > 0 ? 'vip-avatar' : ''}}" src="{{share.display_avatar || defaultAvatar}}" mode="aspectFill"></image>
+        <view class="user-details">
+          <view class="user-name">
+            {{share.display_name}}
+            <text class="vip-badge" wx:if="{{share.vip_level > 0}}">VIP{{share.vip_level}}</text>
+          </view>
+          <view class="user-meta">
+            <text class="share-time">{{formatTime(share.created_at)}}</text>
+            <text class="share-type-badge">{{getTypeName(share.type)}}</text>
+          </view>
+        </view>
+      </view>
+      <view class="share-actions">
+        <view class="action-btn" bindtap="sharePost">
+          <text class="action-icon">📤</text>
+          <text class="action-text">分享</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="share-content">
+      <view class="profit-highlight">
+        <view class="profit-main">
+          <text class="profit-icon">💎</text>
+          <text class="profit-amount">¥{{share.profit}}</text>
+        </view>
+        <view class="profit-info">
+          <text class="profit-label">收益</text>
+          <text class="profit-rate">{{share.rate}}%利率</text>
+        </view>
+      </view>
+      <view class="share-details">
+        <view class="detail-item">
+          <text class="detail-icon">🏦</text>
+          <text class="detail-text">{{share.bank_name}}</text>
+        </view>
+        <view class="detail-item">
+          <text class="detail-icon">📊</text>
+          <text class="detail-text">{{share.product_type}}</text>
+        </view>
+        <view class="detail-item">
+          <text class="detail-icon">💵</text>
+          <text class="detail-text">¥{{share.amount}}</text>
+        </view>
+        <view class="detail-item" wx:if="{{share.term}}">
+          <text class="detail-icon">⏰</text>
+          <text class="detail-text">{{share.term}}</text>
+        </view>
+        <view class="detail-item" wx:if="{{share.profit_days}}">
+          <text class="detail-icon">📅</text>
+          <text class="detail-text">{{share.profit_days}}天</text>
+        </view>
+      </view>
+      <view class="share-text" wx:if="{{share.content}}">{{share.content}}</view>
+      <image class="share-image" wx:if="{{share.image_url}}" src="{{share.image_url}}" mode="widthFix"></image>
+    </view>
+
+    <view class="share-stats">
+      <view class="stat-item">
+        <text class="stat-icon">👁️</text>
+        <text class="stat-value">{{share.views_count}}</text>
+        <text class="stat-label">浏览</text>
+      </view>
+      <view class="stat-item {{liked ? 'liked' : ''}}" bindtap="likeShare">
+        <text class="stat-icon">{{liked ? '❤️' : '🤍'}}</text>
+        <text class="stat-value">{{share.likes_count}}</text>
+        <text class="stat-label">点赞</text>
+      </view>
+      <view class="stat-item">
+        <text class="stat-icon">💬</text>
+        <text class="stat-value">{{share.comments_count}}</text>
+        <text class="stat-label">评论</text>
+      </view>
+      <view class="stat-item" bindtap="sharePost">
+        <text class="stat-icon">📤</text>
+        <text class="stat-value">{{share.shares_count || 0}}</text>
+        <text class="stat-label">分享</text>
+      </view>
+    </view>
+
+    <view class="comments-section">
+      <view class="section-title">评论 ({{comments.length}})</view>
+      
+      <view class="comment-input-box">
+        <input class="comment-input" 
+               placeholder="写下你的评论..." 
+               value="{{commentText}}"
+               bindinput="onCommentInput"
+               confirm-type="send"
+               bindconfirm="submitComment" />
+        <button class="comment-submit-btn" bindtap="submitComment">发送</button>
+      </view>
+
+      <view class="comment-list">
+        <view class="comment-item" wx:for="{{comments}}" wx:key="id">
+          <image class="comment-avatar" src="{{item.avatar || defaultAvatar}}" mode="aspectFill"></image>
+          <view class="comment-content">
+            <view class="comment-header">
+              <text class="comment-user">{{item.nickname}}</text>
+              <text class="comment-time">{{formatTime(item.created_at)}}</text>
+            </view>
+            <view class="comment-text" wx:if="{{item.reply_to_nickname}}">
+              <text class="reply-to">回复 @{{item.reply_to_nickname}}：</text>{{item.content}}
+            </view>
+            <view class="comment-text" wx:else>{{item.content}}</view>
+            <view class="comment-actions">
+              <view class="comment-action" bindtap="likeComment" data-id="{{item.id}}">
+                <text class="action-icon {{item.liked ? 'liked' : ''}}">{{item.liked ? '❤️' : '🤍'}}</text>
+                <text class="action-count">{{item.likes_count}}</text>
+              </view>
+              <view class="comment-action" bindtap="replyComment" data-id="{{item.id}}" data-name="{{item.nickname}}">
+                <text class="action-text">回复</text>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <view class="empty-comments" wx:if="{{comments.length === 0}}">
+          <text>暂无评论，快来抢沙发吧！</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="loading" wx:if="{{loading}}">
+    <text>加载中...</text>
+  </view>
+</view>

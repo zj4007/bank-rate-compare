@@ -1,0 +1,77 @@
+<view class="chatbot-container" style="bottom: {{position.bottom}}rpx; right: {{position.right}}rpx;">
+  <!-- 触发区域（当客服按钮隐藏时显示） -->
+  <view 
+    class="chatbot-trigger" 
+    wx:if="{{isHidden}}"
+    bindtap="showChatbot"
+  >
+    <text class="chatbot-trigger-text">💬</text>
+  </view>
+
+  <!-- 客服按钮 -->
+  <view 
+    class="chatbot-button" 
+    bindtap="toggleChatbot" 
+    wx:if="{{!isOpen}}"
+    bindtouchstart="onTouchStart"
+    bindtouchmove="onTouchMove"
+    bindtouchend="onTouchEnd"
+  >
+    <text class="chatbot-icon">💬</text>
+  </view>
+
+  <!-- 客服面板 -->
+  <view class="chatbot-panel" wx:if="{{isOpen}}">
+    <!-- 头部 -->
+    <view class="chatbot-header">
+      <text class="chatbot-title">小米利</text>
+      <text class="chatbot-close" bindtap="closeChatbot">×</text>
+    </view>
+
+    <!-- 消息区域 -->
+    <view class="chatbot-messages" scroll-y="true" scroll-top="{{scrollTop}}">
+      <!-- 欢迎消息 -->
+      <view class="message bot" wx:if="{{messages.length === 0}}">
+        <view class="message-content">
+          <text>您好！我是小米利，有什么可以帮您的吗？</text>
+        </view>
+      </view>
+
+      <!-- 消息列表 -->
+      <view wx:for="{{messages}}" wx:key="index" class="message {{item.type}}">
+        <view class="message-content">
+          <text>{{item.content}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 输入区域 -->
+    <view class="chatbot-input">
+      <input 
+        placeholder="请输入您的问题..." 
+        value="{{inputValue}}" 
+        bindinput="handleInput"
+        bindconfirm="sendMessage"
+        class="chatbot-input-field"
+        focus="{{false}}"
+      />
+      <view class="chatbot-send" bindtap="sendMessage">发送</view>
+    </view>
+
+    <!-- 推荐问题 -->
+    <view class="chatbot-suggestions" wx:if="{{showSuggestions}}">
+      <text class="chatbot-suggestions-title">常见问题</text>
+      <view class="chatbot-suggestion-list">
+        <view 
+          wx:for="{{suggestions}}" 
+          wx:key="index" 
+          class="chatbot-suggestion"
+          bindtap="selectSuggestion"
+          data-index="{{index}}"
+        >
+          <text>{{item}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

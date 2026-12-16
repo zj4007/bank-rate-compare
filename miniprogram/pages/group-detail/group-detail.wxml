@@ -1,0 +1,267 @@
+<view class="container">
+  <view class="header-card">
+    <view class="bank-section">
+      <view class="bank-badge">{{ group.bank_name }}</view>
+      <view class="group-name">{{ group.name }}</view>
+      <view class="product-tag">{{ group.product_type === 'fixed' ? '特色定存' : group.product_type === 'usd' ? '美元存款' : '活钱理财' }}</view>
+    </view>
+
+    <view class="rate-card">
+      <view class="rate-header">
+        <text class="rate-label">团购利率</text>
+        <text class="rate-badge">
+          <text class="badge-icon">🔥</text>
+          提升 {{ group.rate_increase }}%
+        </text>
+      </view>
+      <view class="rate-main">
+        <text class="rate-value">{{ group.group_rate }}</text>
+        <text class="rate-unit">%</text>
+      </view>
+      <view class="rate-compare">
+        公开利率 <text class="public-rate">{{ group.public_rate }}%</text>
+      </view>
+      <view class="rate-highlight">
+        <text class="highlight-icon">💎</text>
+        <text class="highlight-text">比公开利率高 {{ group.rate_increase }}%</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="info-card">
+    <view class="card-title">产品信息</view>
+    <view class="info-grid">
+      <view class="info-item">
+        <view class="info-icon">📅</view>
+        <view class="info-content">
+          <view class="info-label">存款期限</view>
+          <view class="info-value">{{ group.term }}</view>
+        </view>
+      </view>
+      <view class="info-item">
+        <view class="info-icon">💵</view>
+        <view class="info-content">
+          <view class="info-label">起存金额</view>
+          <view class="info-value">{{ group.min_amount }}元</view>
+        </view>
+      </view>
+      <view class="info-item">
+        <view class="info-icon">💰</view>
+        <view class="info-content">
+          <view class="info-label">最高金额</view>
+          <view class="info-value">{{ group.max_amount }}元</view>
+        </view>
+      </view>
+      <view class="info-item">
+        <view class="info-icon">👑</view>
+        <view class="info-content">
+          <view class="info-label">VIP要求</view>
+          <view class="info-value">VIP{{ group.min_vip_level }}+</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="progress-card">
+    <view class="card-title">
+      <text class="title-icon">📊</text>
+      招募进度
+    </view>
+    <view class="progress-section">
+      <view class="progress-header">
+        <view class="progress-info">
+          <text class="progress-label">已招募</text>
+          <text class="progress-numbers">{{ group.confirmed_members }}<text class="slash">/</text>{{ group.target_members }}人</text>
+        </view>
+        <text class="progress-percent">{{ Math.round(group.confirmed_members / group.target_members * 100) }}%</text>
+      </view>
+      <view class="progress-bar">
+        <view class="progress-fill" style="width: {{ group.confirmed_members / group.target_members * 100 }}%">
+          <view class="progress-shine"></view>
+        </view>
+      </view>
+      <view class="progress-footer">
+        <text class="progress-text">{{ group.remaining_spots > 0 ? '距离成团还差 ' + group.remaining_spots + ' 人' : '已满员！' }}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="time-card">
+    <view class="card-title">
+      <text class="title-icon">⏰</text>
+      活动时间
+    </view>
+    <view class="time-grid">
+      <view class="time-item">
+        <view class="time-icon">🚀</view>
+        <view class="time-content">
+          <view class="time-label">开始时间</view>
+          <view class="time-value">{{ group.start_time }}</view>
+        </view>
+      </view>
+      <view class="time-item">
+        <view class="time-icon">⏰</view>
+        <view class="time-content">
+          <view class="time-label">截止时间</view>
+          <view class="time-value">{{ group.end_time }}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="description-card" wx:if="{{ group.description }}">
+    <view class="card-title">活动说明</view>
+    <view class="description-content">
+      <text class="description-text">{{ group.description }}</text>
+    </view>
+  </view>
+
+  <view class="members-card" wx:if="{{ members.length > 0 }}">
+    <view class="card-title">已加入成员</view>
+    <view class="member-list">
+      <view class="member-item" wx:for="{{ members }}" wx:key="id">
+        <view class="member-avatar">{{ item.avatar || '👤' }}</view>
+        <view class="member-info">
+          <view class="member-name">{{ item.username }}</view>
+          <view class="member-vip">VIP{{ item.vip_level }}</view>
+        </view>
+        <view class="member-amount">
+          <text class="amount-label">存款</text>
+          <text class="amount-value">{{ item.amount }}元</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="join-section">
+    <view class="join-card">
+      <view class="join-info" wx:if="{{ group.has_joined }}">
+        <view class="join-status">
+          <view class="status-icon">{{ group.join_status === 'confirmed' ? '✅' : '⏳' }}</view>
+          <view class="status-content">
+            <text class="status-text">{{ group.join_status === 'confirmed' ? '已成功加入' : '审核中，请耐心等待' }}</text>
+            <text class="status-desc">{{ group.join_status === 'confirmed' ? '恭喜您成功加入团购！' : '我们将在24小时内完成审核' }}</text>
+          </view>
+        </view>
+        <view class="join-amount" wx:if="{{ group.join_amount }}">
+          <view class="amount-card">
+            <text class="amount-label">认购金额</text>
+            <text class="amount-value">{{ group.join_amount }}元</text>
+          </view>
+        </view>
+        <!-- Group QR Code Section -->
+        <view class="group-qrcode" wx:if="{{ group.join_status === 'confirmed' }}">
+          <view class="qrcode-card">
+            <view class="qrcode-header">
+              <text class="qrcode-icon">📱</text>
+              <text class="qrcode-title">加入团购群</text>
+            </view>
+            <view class="qrcode-content">
+              <view class="qrcode-image">
+                <!-- QR code placeholder - replace with actual QR code in production -->
+                <view class="qrcode-placeholder">
+                  <text class="qrcode-text">📱</text>
+                  <text class="qrcode-hint">扫码进群</text>
+                </view>
+              </view>
+              <text class="qrcode-desc">扫码加入团购交流群，获取最新团购信息和专属优惠</text>
+            </view>
+          </view>
+        </view>
+      </view>
+      <view class="join-form" wx:else>
+        <view class="form-header">
+          <text class="form-title">加入独立团</text>
+          <text class="form-subtitle">填写认购金额，享受团购优惠利率</text>
+        </view>
+        <view class="form-input-wrapper">
+          <view class="input-icon">💰</view>
+          <input 
+            class="form-input" 
+            type="digit" 
+            placeholder="请输入认购金额" 
+            value="{{ amount }}"
+            bindinput="onAmountInput"
+          />
+          <view class="form-unit">元</view>
+        </view>
+        <view class="form-hint">
+          <text class="hint-icon">💡</text>
+          <text class="hint-text">金额范围：{{ group.min_amount }} - {{ group.max_amount }}元</text>
+        </view>
+        <view class="form-tips">
+          <view class="tip-item">
+            <text class="tip-icon">✓</text>
+            <text class="tip-text">团购利率：{{ group.group_rate }}%</text>
+          </view>
+          <view class="tip-item">
+            <text class="tip-icon">✓</text>
+            <text class="tip-text">提升收益：{{ group.rate_increase }}%</text>
+          </view>
+        </view>
+        
+        <!-- Subscription Fee Info -->
+        <view class="subscription-fee-info">
+          <view class="fee-header">
+            <text class="fee-icon">💸</text>
+            <text class="fee-title">认购费说明</text>
+          </view>
+          <view class="fee-content">
+            <text class="fee-text">为防止恶意认购，每次认购需缴纳认购金额的万分之一作为认购费。</text>
+            <view class="fee-calculation" wx:if="{{ subscriptionFee > 0 }}">
+              <text class="fee-label">本次认购费：</text>
+              <text class="fee-value">{{ subscriptionFee }}元</text>
+            </view>
+          </view>
+        </view>
+
+      </view>
+      <button 
+        class="join-btn {{ group.has_joined ? 'joined' : '' }}" 
+        bindtap="joinGroup"
+        disabled="{{ group.has_joined || loading }}"
+      >
+        <text class="btn-icon">{{ group.has_joined ? '🎉' : '🚀' }}</text>
+        {{ group.has_joined ? (group.join_status === 'confirmed' ? '已加入' : '审核中') : '立即加入' }}
+      </button>
+    </view>
+  </view>
+
+  <!-- Legal Notice Section -->
+  <view class="legal-section">
+    <view class="legal-card">
+      <view class="legal-header">
+        <text class="legal-icon">⚖️</text>
+        <text class="legal-title">法律说明</text>
+      </view>
+      <view class="legal-content">
+        <view class="legal-item">
+          <text class="legal-item-title">1. 风险提示</text>
+          <text class="legal-item-text">本产品为银行存款产品，受存款保险制度保障，50万元以内本息全额保障。但任何投资都存在一定风险，敬请知悉。</text>
+        </view>
+        <view class="legal-item">
+          <text class="legal-item-title">2. 认购费说明</text>
+          <text class="legal-item-text">为防止恶意认购行为，本平台收取认购金额的万分之一作为认购费，该费用用于平台运营维护。</text>
+        </view>
+        <view class="legal-item">
+          <text class="legal-item-title">3. 服务协议</text>
+          <text class="legal-item-text">您的加入行为即表示同意遵守本平台的服务协议和相关规则，平台保留最终解释权。</text>
+        </view>
+        <view class="legal-item">
+          <text class="legal-item-title">4. 个人信息保护</text>
+          <text class="legal-item-text">我们将严格保护您的个人信息安全，仅用于必要的业务流程，不会泄露给第三方。</text>
+        </view>
+        <view class="legal-item">
+          <text class="legal-item-title">5. 法律责任</text>
+          <text class="legal-item-text">本平台仅提供信息撮合服务，不承担任何因银行产品本身导致的法律责任。具体权利义务以您与银行签订的存款协议为准。</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="loading" wx:if="{{ loading }}">
+
+    <view class="loading-spinner"></view>
+    <view class="loading-text">加载中...</view>
+  </view>
+</view>

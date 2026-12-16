@@ -1,0 +1,49 @@
+<view class="container">
+  <view class="login-header">
+    <image class="logo" src="{{userIcon}}" mode="aspectFit"></image>
+    <text class="title">欢迎登录</text>
+    <text class="subtitle">银行利率对比小程序</text>
+  </view>
+
+  <view class="login-content">
+    <view class="info-card">
+      <text class="info-title">登录后可享受以下服务</text>
+      <view class="info-list">
+        <view class="info-item">
+          <text class="info-icon">✓</text>
+          <text class="info-text">实时查看银行利率数据</text>
+        </view>
+        <view class="info-item">
+          <text class="info-icon">✓</text>
+          <text class="info-text">收藏关注的银行和产品</text>
+        </view>
+        <view class="info-item">
+          <text class="info-icon">✓</text>
+          <text class="info-text">查看浏览历史记录</text>
+        </view>
+        <view class="info-item">
+          <text class="info-icon">✓</text>
+          <text class="info-text">开通VIP享受更多特权</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="button-group">
+      <button class="login-btn" open-type="getPhoneNumber" bindgetphonenumber="getPhoneNumber">
+        <text class="btn-icon">📱</text>
+        <text class="btn-text">微信手机号快速登录</text>
+      </button>
+      
+      <button class="skip-btn" bindtap="skipLogin">
+        <text class="btn-text">暂不登录，先看看</text>
+      </button>
+    </view>
+
+    <view class="privacy-tip">
+      <text class="privacy-text">登录即表示您同意</text>
+      <text class="privacy-link">《用户协议》</text>
+      <text class="privacy-text">和</text>
+      <text class="privacy-link">《隐私政策》</text>
+    </view>
+  </view>
+</view>

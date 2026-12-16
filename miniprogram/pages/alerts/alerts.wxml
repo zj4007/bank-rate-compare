@@ -1,0 +1,133 @@
+<view class="container">
+  <view class="header">
+    <view class="stats-card">
+      <view class="stat-item">
+        <view class="stat-value">{{ activeAlerts }}</view>
+        <view class="stat-label">活跃预警</view>
+      </view>
+      <view class="stat-divider"></view>
+      <view class="stat-item">
+        <view class="stat-value">{{ triggeredAlerts }}</view>
+        <view class="stat-label">已触发</view>
+      </view>
+      <view class="stat-divider"></view>
+      <view class="stat-item">
+        <view class="stat-value">{{ totalAlerts }}</view>
+        <view class="stat-label">总预警</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="tabs">
+    <view class="tab {{ currentTab === 'list' ? 'active' : '' }}" bindtap="switchTab" data-tab="list">
+      我的预警
+    </view>
+    <view class="tab {{ currentTab === 'create' ? 'active' : '' }}" bindtap="switchTab" data-tab="create">
+      创建预警
+    </view>
+  </view>
+
+  <view wx:if="{{ currentTab === 'list' }}" class="alerts-list">
+    <view wx:if="{{ alerts.length === 0 }}" class="empty-tip">
+      <text class="empty-icon">🔔</text>
+      <text class="empty-text">暂无预警，点击"创建预警"添加</text>
+    </view>
+
+    <view wx:for="{{ alerts }}" wx:key="id" class="alert-item {{ item.is_active ? 'active' : 'inactive' }}">
+      <view class="alert-header">
+        <view class="alert-type-badge">{{ getTypeName(item.type) }}</view>
+        <view class="alert-status {{ item.is_active ? 'status-active' : 'status-inactive' }}">
+          {{ item.is_active ? '活跃' : '已关闭' }}
+        </view>
+      </view>
+
+      <view class="alert-content">
+        <view class="alert-bank">{{ item.bank_name || '全部银行' }}</view>
+        <view class="alert-condition">
+          <text class="condition-label">预警条件：</text>
+          <text class="condition-value">{{ getConditionText(item) }}</text>
+        </view>
+        <view wx:if="{{ item.triggered_at }}" class="alert-triggered">
+          <text class="triggered-icon">⚡</text>
+          <text class="triggered-text">已于 {{ item.triggered_at }} 触发</text>
+        </view>
+      </view>
+
+      <view class="alert-footer">
+        <view class="alert-time">创建于 {{ item.created_at }}</view>
+        <view class="alert-actions">
+          <button wx:if="{{ item.is_active }}" class="action-btn pause-btn" bindtap="toggleAlert" data-id="{{ item.id }}">
+            暂停
+          </button>
+          <button wx:else class="action-btn resume-btn" bindtap="toggleAlert" data-id="{{ item.id }}">
+            启用
+          </button>
+          <button class="action-btn delete-btn" bindtap="deleteAlert" data-id="{{ item.id }}">
+            删除
+          </button>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{ currentTab === 'create' }}" class="create-form">
+    <view class="form-section">
+      <view class="form-title">预警类型</view>
+      <view class="type-selector">
+        <view class="type-option {{ formData.type === 'current' ? 'selected' : '' }}" bindtap="selectType" data-type="current">
+          <text class="type-icon">💰</text>
+          <text class="type-name">活钱理财</text>
+        </view>
+        <view class="type-option {{ formData.type === 'fixed' ? 'selected' : '' }}" bindtap="selectType" data-type="fixed">
+          <text class="type-icon">📈</text>
+          <text class="type-name">特色定存</text>
+        </view>
+        <view class="type-option {{ formData.type === 'usd' ? 'selected' : '' }}" bindtap="selectType" data-type="usd">
+          <text class="type-icon">💵</text>
+          <text class="type-name">美元存款</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="form-section">
+      <view class="form-title">银行选择</view>
+      <picker mode="selector" range="{{ bankOptions }}" range-key="name" bindchange="onBankChange">
+        <view class="picker-value">
+          {{ selectedBank || '选择银行（可选）' }}
+        </view>
+      </picker>
+    </view>
+
+    <view class="form-section">
+      <view class="form-title">预警条件</view>
+      <view class="condition-selector">
+        <view class="condition-option {{ formData.alertType === 'above' ? 'selected' : '' }}" bindtap="selectCondition" data-type="above">
+          利率高于
+        </view>
+        <view class="condition-option {{ formData.alertType === 'below' ? 'selected' : '' }}" bindtap="selectCondition" data-type="below">
+          利率低于
+        </view>
+        <view class="condition-option {{ formData.alertType === 'change' ? 'selected' : '' }}" bindtap="selectCondition" data-type="change">
+          利率变化
+        </view>
+      </view>
+
+      <view wx:if="{{ formData.alertType === 'above' || formData.alertType === 'below' }}" class="input-group">
+        <input type="digit" class="form-input" placeholder="输入目标利率（如：2.5）" bindinput="onTargetRateInput" value="{{ formData.targetRate }}" />
+        <text class="input-suffix">%</text>
+      </view>
+
+      <view wx:if="{{ formData.alertType === 'change' }}" class="input-group">
+        <input type="digit" class="form-input" placeholder="输入变化阈值（如：0.1）" bindinput="onChangeThresholdInput" value="{{ formData.changeThreshold }}" />
+        <text class="input-suffix">%</text>
+      </view>
+    </view>
+
+    <view class="vip-tip">
+      <text class="tip-icon">💎</text>
+      <text class="tip-text">免费用户最多可设置3个预警，VIP用户无限制</text>
+    </view>
+
+    <button class="submit-btn" bindtap="createAlert">创建预警</button>
+  </view>
+</view>

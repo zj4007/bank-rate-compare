@@ -1,0 +1,118 @@
+<view class="container">
+  <view class="header">
+    <view class="back-btn" bindtap="goBack">
+      <text class="back-icon">←</text>
+    </view>
+    <view class="header-title">邀请好友</view>
+  </view>
+
+  <view class="reward-banner">
+    <view class="reward-icon">🎁</view>
+    <view class="reward-text">
+      <text class="reward-title">邀请好友 双方得利</text>
+      <text class="reward-desc">邀请好友注册，您和好友各得50积分</text>
+    </view>
+  </view>
+
+  <view class="invite-code-section">
+    <view class="section-title">我的邀请码</view>
+    <view class="invite-code-card">
+      <view class="code-display">
+        <text class="code-text">{{inviteCode || '加载中...'}}</text>
+      </view>
+      <view class="code-actions">
+        <button class="action-btn primary" bindtap="copyInviteCode" wx:if="{{inviteCode}}">
+          <text class="btn-icon">📋</text>
+          <text>复制邀请码</text>
+        </button>
+        <button class="action-btn share" open-type="share" wx:if="{{inviteCode}}">
+          <text class="btn-icon">📤</text>
+          <text>分享给好友</text>
+        </button>
+      </view>
+    </view>
+  </view>
+
+  <view class="use-code-section">
+    <view class="section-title">使用邀请码</view>
+    <view class="input-card">
+      <input 
+        class="code-input" 
+        placeholder="请输入邀请码" 
+        value="{{inputCode}}" 
+        bindinput="onCodeInput" 
+        maxlength="8"
+      />
+      <button class="submit-btn" bindtap="useInviteCode" disabled="{{!inputCode || submitting}}">
+        {{submitting ? '提交中...' : '使用邀请码'}}
+      </button>
+    </view>
+  </view>
+
+  <view class="stats-section">
+    <view class="section-title">邀请统计</view>
+    <view class="stats-grid">
+      <view class="stat-card">
+        <text class="stat-value">{{stats.totalInvites}}</text>
+        <text class="stat-label">累计邀请</text>
+      </view>
+      <view class="stat-card">
+        <text class="stat-value">{{stats.completedInvites}}</text>
+        <text class="stat-label">成功邀请</text>
+      </view>
+      <view class="stat-card">
+        <text class="stat-value">{{stats.totalPoints}}</text>
+        <text class="stat-label">获得积分</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="rules-section">
+    <view class="section-title">活动规则</view>
+    <view class="rules-list">
+      <view class="rule-item">
+        <text class="rule-number">1</text>
+        <text class="rule-text">分享您的专属邀请码给好友</text>
+      </view>
+      <view class="rule-item">
+        <text class="rule-number">2</text>
+        <text class="rule-text">好友使用邀请码注册后，双方各获得50积分</text>
+      </view>
+      <view class="rule-item">
+        <text class="rule-number">3</text>
+        <text class="rule-text">好友首次使用功能后，您额外获得30积分</text>
+      </view>
+      <view class="rule-item">
+        <text class="rule-number">4</text>
+        <text class="rule-text">邀请人数无上限，积分可兑换VIP会员</text>
+      </view>
+      <view class="rule-item">
+        <text class="rule-number">5</text>
+        <text class="rule-text">禁止恶意刷单，一经发现将取消奖励</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="records-section">
+    <view class="section-title">邀请记录</view>
+    <view class="records-list" wx:if="{{records.length > 0}}">
+      <view class="record-item" wx:for="{{records}}" wx:key="id">
+        <image class="record-avatar" src="{{item.avatar || '/images/default-avatar.png'}}" />
+        <view class="record-info">
+          <text class="record-name">{{item.nickname}}</text>
+          <text class="record-time">{{item.createdAt}}</text>
+        </view>
+        <view class="record-status {{item.status}}">
+          <text>{{item.status === 'completed' ? '已完成' : '待完成'}}</text>
+        </view>
+        <view class="record-reward" wx:if="{{item.rewardPoints > 0}}">
+          <text class="reward-text">+{{item.rewardPoints}}</text>
+        </view>
+      </view>
+    </view>
+    <view class="empty-records" wx:else>
+      <text class="empty-icon">📭</text>
+      <text class="empty-text">暂无邀请记录</text>
+    </view>
+  </view>
+</view>
