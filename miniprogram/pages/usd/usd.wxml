@@ -18,7 +18,15 @@
 
   <view class="sort-bar">
     <view class="sort-scroll">
-      <view wx:for="{{['1个月','3个月','6个月','1年','2年','3年','5年']}}" wx:key="*this"
+      <view wx:for="{{['1个月','3个月','6个月']}}" wx:key="*this"
+            class="sort-chip {{sortTerm === item ? 'active' : ''}}"
+            bindtap="sortData" data-term="{{item}}">
+        {{item}}
+        <text class="sort-arrow" wx:if="{{sortTerm === item}}">{{sortOrder === 'desc' ? '↓' : '↑'}}</text>
+      </view>
+    </view>
+    <view class="sort-scroll">
+      <view wx:for="{{['1年','2年','3年','5年']}}" wx:key="*this"
             class="sort-chip {{sortTerm === item ? 'active' : ''}}"
             bindtap="sortData" data-term="{{item}}">
         {{item}}

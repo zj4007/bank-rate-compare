@@ -15,7 +15,8 @@
 .clear-icon { font-size: 32rpx; color: #999; padding: 12rpx; background: rgba(0,0,0,0.05); border-radius: 50%; }
 
 .sort-bar { padding: 8rpx 24rpx 24rpx; position: relative; z-index: 2; }
-.sort-scroll { display: flex; flex-wrap: wrap; gap: 12rpx 14rpx; }
+.sort-scroll { display: flex; flex-wrap: wrap; gap: 12rpx 14rpx; margin-bottom: 12rpx; }
+.sort-scroll:last-child { margin-bottom: 0; }
 .sort-chip { display: inline-flex; align-items: center; padding: 10rpx 20rpx; background: #fff; border-radius: 32rpx; font-size: 24rpx; color: #666; font-weight: 500; box-shadow: 0 4rpx 16rpx rgba(255,183,0,0.15); border: 2rpx solid rgba(255,215,0,0.2); transition: all 0.25s ease; }
 .sort-chip.active { background: linear-gradient(135deg, #ffd700 0%, #ffb700 100%); color: #8b4513; font-weight: 800; border: 3rpx solid #e0a800; box-shadow: 0 8rpx 28rpx rgba(255,215,0,0.6), 0 0 0 4rpx rgba(255,215,0,0.18); transform: scale(1.05); }
 .sort-arrow { margin-left: 8rpx; font-size: 22rpx; }
