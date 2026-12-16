@@ -46,15 +46,20 @@
         <view class="top-badge top-badge-{{item.topRank}}" wx:if="{{item.topRank}}">TOP {{item.topRank}}</view>
       </view>
       <view class="card-body">
-        <view class="term-row {{t.term === sortTerm ? 'highlight-row' : ''}}"
-              wx:for="{{item.terms}}" wx:for-item="t" wx:key="term">
-          <view class="term-label">{{t.term}}</view>
-          <view class="term-rate-wrap">
-            <text class="term-rate">{{t.rate}}</text>
-            <text class="term-percent">%</text>
+        <view class="term-grid">
+          <view class="term-item {{t.term === sortTerm ? 'highlight' : ''}}"
+                wx:for="{{item.terms}}" wx:for-item="t" wx:key="term">
+            <view class="term-head">
+              <text class="term-label">{{t.term}}</text>
+              <text class="term-star" wx:if="{{t.term === sortTerm}}">★</text>
+            </view>
+            <view class="term-rate-wrap">
+              <text class="term-rate">{{t.rate}}</text>
+              <text class="term-percent">%</text>
+            </view>
+            <view class="term-min" wx:if="{{t.minAmountText}}">起存 {{t.minAmountText}}</view>
+            <view class="term-min term-min-empty" wx:else>起存 —</view>
           </view>
-          <view class="term-min" wx:if="{{t.minAmountText}}">起存 {{t.minAmountText}}</view>
-          <view class="term-min term-min-empty" wx:else>—</view>
         </view>
       </view>
     </view>
