@@ -145,8 +145,19 @@ Page({
 
     filtered.sort((a, b) => {
       const termIndex = terms.indexOf(sortTerm);
-      const valA = a.rates[termIndex] === '-' ? 0 : parseFloat(a.rates[termIndex]);
-      const valB = b.rates[termIndex] === '-' ? 0 : parseFloat(b.rates[termIndex]);
+      const rawA = a.rates[termIndex];
+      const rawB = b.rates[termIndex];
+      const missA = rawA === '-' || rawA === null || rawA === undefined || rawA === '';
+      const missB = rawB === '-' || rawB === null || rawB === undefined || rawB === '';
+
+      // 该期限无数据的行始终排在最后，不参与升/降序翻转
+      if (missA && missB) return 0;
+      if (missA) return 1;
+      if (missB) return -1;
+
+      const valA = parseFloat(rawA);
+      const valB = parseFloat(rawB);
+      if (valA === valB) return 0;
       return sortOrder === 'desc' ? valB - valA : valA - valB;
     });
 
