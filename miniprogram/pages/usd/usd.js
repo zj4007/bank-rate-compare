@@ -51,7 +51,7 @@ Page({
         });
       });
 
-      const terms = ['1个月', '3个月', '6个月', '1年', '2年'];
+      const terms = ['1个月', '3个月', '6个月', '1年', '2年', '3年', '5年'];
       const termOrder = Object.fromEntries(terms.map((t, i) => [t, i]));
       const formattedData = Array.from(bankMap.values()).map(bank => ({
         id: bank.id,
@@ -80,7 +80,7 @@ Page({
 
   calculateTopRates() {
     const { allProducts } = this.data;
-    const terms = ['1个月', '3个月', '6个月', '1年', '2年'];
+    const terms = ['1个月', '3个月', '6个月', '1年', '2年', '3年', '5年'];
     const topRates = {};
     terms.forEach(term => {
       const list = allProducts
