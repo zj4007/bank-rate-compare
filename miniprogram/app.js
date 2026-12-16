@@ -6,7 +6,7 @@ App({
   globalData: {
     userInfo: null,
     token: null,
-    baseUrl: 'http://localhost:3000/api',
+    baseUrl: 'http://192.168.2.108:3000/api',
     useMockData: false,
     isLoggingIn: false,
     isFirstLogin: false,

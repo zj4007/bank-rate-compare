@@ -1,69 +1,60 @@
 <view class="container">
   <view class="watermark">存利比</view>
   <view class="header-section">
-    <view class="header-content">
-      <view class="header-title">
-        <text class="title-icon">🏦</text>
-        <text class="title-text">特色定存</text>
-      </view>
-      <view class="header-subtitle">稳健理财，收益可观</view>
+    <view class="header-title">
+      <text class="title-icon">🏦</text>
+      <text class="title-text">特色定存</text>
     </view>
+    <view class="header-subtitle">稳健理财，收益可观</view>
   </view>
 
   <view class="search-bar">
     <view class="search-input-wrapper">
       <text class="search-icon">🔍</text>
-      <input class="search-input" 
-             placeholder="搜索银行名称" 
-             value="{{searchKeyword}}" 
-             bindinput="onSearchInput" 
-             confirm-type="search" 
-             bindconfirm="onSearchConfirm" />
+      <input class="search-input" placeholder="搜索银行名称" value="{{searchKeyword}}" bindinput="onSearchInput" confirm-type="search" bindconfirm="onSearchConfirm" />
       <text class="clear-icon" wx:if="{{searchKeyword}}" bindtap="clearSearch">✕</text>
     </view>
   </view>
 
-  <view class="table-container">
-    <view class="table-header">
-      <view class="header-cell bank-cell">银行名称</view>
-      <view class="header-cell {{sortTerm === '6个月' ? 'active' : ''}}" bindtap="sortData" data-term="6个月">
-        6个月
-        <text class="sort-icon" wx:if="{{sortTerm === '6个月'}}">{{sortOrder === 'desc' ? '↓' : '↑'}}</text>
+  <view class="sort-bar">
+    <scroll-view class="sort-scroll" scroll-x enable-flex>
+      <view wx:for="{{['6个月','1年','2年','3年','5年']}}" wx:key="*this"
+            class="sort-chip {{sortTerm === item ? 'active' : ''}}"
+            bindtap="sortData" data-term="{{item}}">
+        {{item}}
+        <text class="sort-arrow" wx:if="{{sortTerm === item}}">{{sortOrder === 'desc' ? '↓' : '↑'}}</text>
       </view>
-      <view class="header-cell {{sortTerm === '1年' ? 'active' : ''}}" bindtap="sortData" data-term="1年">
-        1年
-        <text class="sort-icon" wx:if="{{sortTerm === '1年'}}">{{sortOrder === 'desc' ? '↓' : '↑'}}</text>
-      </view>
-      <view class="header-cell {{sortTerm === '2年' ? 'active' : ''}}" bindtap="sortData" data-term="2年">
-        2年
-        <text class="sort-icon" wx:if="{{sortTerm === '2年'}}">{{sortOrder === 'desc' ? '↓' : '↑'}}</text>
-      </view>
-      <view class="header-cell {{sortTerm === '3年' ? 'active' : ''}}" bindtap="sortData" data-term="3年">
-        3年
-        <text class="sort-icon" wx:if="{{sortTerm === '3年'}}">{{sortOrder === 'desc' ? '↓' : '↑'}}</text>
-      </view>
-      <view class="header-cell {{sortTerm === '5年' ? 'active' : ''}}" bindtap="sortData" data-term="5年">
-        5年
-        <text class="sort-icon" wx:if="{{sortTerm === '5年'}}">{{sortOrder === 'desc' ? '↓' : '↑'}}</text>
-      </view>
-    </view>
-    <view class="table-body">
-      <view class="table-row {{item.isTop ? 'top-row' : ''}}" wx:for="{{productList}}" wx:key="id">
-        <view class="table-cell bank-cell">
+    </scroll-view>
+  </view>
+
+  <view class="card-list" wx:if="{{productList.length > 0}}">
+    <view class="bank-card {{item.isTop ? 'top-card' : ''}}" wx:for="{{productList}}" wx:key="id">
+      <view class="card-header">
+        <view class="bank-avatar"><text class="avatar-emoji">🏦</text></view>
+        <view class="bank-info">
           <text class="bank-name">{{item.bankName}}</text>
-          <text class="bank-badge" wx:if="{{item.isTop}}">TOP</text>
+          <text class="bank-hint" wx:if="{{item.isTop}}">⭐ {{sortTerm}} TOP 3</text>
         </view>
-        <view class="table-cell" wx:for="{{item.rates}}" wx:key="*this" wx:for-item="rate" wx:for-index="termIndex">
-          <text class="rate-text {{rate !== '-' ? 'has-rate' : ''}}">{{rate}}</text><text class="rate-percent" wx:if="{{rate !== '-'}}">%</text>
-          <text class="top-badge" wx:if="{{rate !== '-' && item.isTop && termIndex === item.topTermIndex}}">★</text>
+        <view class="top-badge" wx:if="{{item.isTop}}">TOP</view>
+      </view>
+      <view class="card-body">
+        <view class="term-row {{t.term === sortTerm ? 'highlight-row' : ''}}"
+              wx:for="{{item.terms}}" wx:for-item="t" wx:key="term">
+          <view class="term-label">{{t.term}}</view>
+          <view class="term-rate-wrap">
+            <text class="term-rate">{{t.rate}}</text>
+            <text class="term-percent">%</text>
+          </view>
+          <view class="term-min" wx:if="{{t.minAmountText}}">起存 {{t.minAmountText}}</view>
+          <view class="term-min term-min-empty" wx:else>—</view>
         </view>
       </view>
     </view>
-    <view class="empty-state" wx:if="{{productList.length === 0 && !loading}}">
-      <text class="empty-icon">📭</text>
-      <text class="empty-text">暂无相关数据</text>
-      <text class="empty-desc">请尝试更换搜索关键词</text>
-    </view>
+  </view>
+
+  <view class="empty-state" wx:if="{{productList.length === 0 && !loading}}">
+    <text class="empty-icon">📭</text>
+    <text class="empty-text">暂无相关数据</text>
   </view>
 
   <view class="info-bar">
@@ -79,7 +70,7 @@
     </view>
     <view class="disclaimer">
       <text class="disclaimer-icon">⚠️</text>
-      本页面展示的存款利率仅供参考，不构成任何投资建议。利率可能随时变动，请以银行官方公布信息为准。本平台不对数据的准确性、完整性和及时性承担责任。投资有风险，入市需谨慎。
+      本页面展示的存款利率仅供参考，不构成任何投资建议。利率可能随时变动，请以银行官方公布信息为准。投资有风险，入市需谨慎。
     </view>
   </view>
 
