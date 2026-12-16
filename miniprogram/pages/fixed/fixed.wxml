@@ -28,14 +28,14 @@
   </view>
 
   <view class="card-list" wx:if="{{productList.length > 0}}">
-    <view class="bank-card {{item.isTop ? 'top-card' : ''}}" wx:for="{{productList}}" wx:key="id">
+    <view class="bank-card {{item.topRank ? 'top-card' : ''}}" wx:for="{{productList}}" wx:key="id">
       <view class="card-header">
         <view class="bank-avatar"><text class="avatar-emoji">🏦</text></view>
         <view class="bank-info">
           <text class="bank-name">{{item.bankName}}</text>
-          <text class="bank-hint" wx:if="{{item.isTop}}">⭐ {{sortTerm}} TOP 3</text>
+          <text class="bank-hint" wx:if="{{item.topRank}}">⭐ {{sortTerm}} TOP {{item.topRank}}</text>
         </view>
-        <view class="top-badge" wx:if="{{item.isTop}}">TOP</view>
+        <view class="top-badge top-badge-{{item.topRank}}" wx:if="{{item.topRank}}">TOP {{item.topRank}}</view>
       </view>
       <view class="card-body">
         <view class="term-row {{t.term === sortTerm ? 'highlight-row' : ''}}"

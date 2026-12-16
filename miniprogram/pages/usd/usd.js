@@ -93,7 +93,7 @@ Page({
         .filter(x => !isNaN(x.rateValue))
         .sort((a, b) => b.rateValue - a.rateValue)
         .slice(0, 3);
-      topRates[term] = list.map(x => x.bankName);
+      topRates[term] = list.map((x, i) => ({ bankName: x.bankName, rank: i + 1 }));
     });
     this.setData({ topRates });
   },
@@ -136,7 +136,10 @@ Page({
       return sortOrder === 'desc' ? vb - va : va - vb;
     });
     const topBanks = this.data.topRates[sortTerm] || [];
-    filtered = filtered.map(item => ({ ...item, isTop: topBanks.includes(item.bankName) }));
+    filtered = filtered.map(item => {
+      const found = topBanks.find(t => t.bankName === item.bankName);
+      return { ...item, topRank: found ? found.rank : null };
+    });
     this.setData({ productList: filtered });
   },
 
