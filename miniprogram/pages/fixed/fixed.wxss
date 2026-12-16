@@ -17,7 +17,7 @@
 .sort-bar { padding: 8rpx 24rpx 24rpx; position: relative; z-index: 2; }
 .sort-scroll { white-space: nowrap; }
 .sort-chip { display: inline-flex; align-items: center; padding: 14rpx 28rpx; margin-right: 16rpx; background: #fff; border-radius: 40rpx; font-size: 26rpx; color: #666; font-weight: 500; box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.06); border: 2rpx solid transparent; transition: all 0.25s ease; }
-.sort-chip.active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; font-weight: 700; border-color: rgba(102,126,234,0.3); box-shadow: 0 6rpx 20rpx rgba(102,126,234,0.3); }
+.sort-chip.active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; font-weight: 800; border: 3rpx solid #5a6fd6; box-shadow: 0 8rpx 28rpx rgba(102,126,234,0.55), 0 0 0 4rpx rgba(102,126,234,0.15); transform: scale(1.05); }
 .sort-arrow { margin-left: 8rpx; font-size: 22rpx; }
 
 .card-list { padding: 0 24rpx; position: relative; z-index: 2; }
@@ -36,9 +36,12 @@
 .card-body { padding: 8rpx 0; }
 .term-row { display: flex; align-items: center; padding: 20rpx 28rpx; border-bottom: 2rpx solid rgba(102,126,234,0.05); transition: background 0.2s ease; }
 .term-row:last-child { border-bottom: none; }
-.term-row.highlight-row { background: linear-gradient(90deg, rgba(102,126,234,0.06) 0%, transparent 100%); }
+.term-row.highlight-row { background: linear-gradient(90deg, rgba(102,126,234,0.18) 0%, rgba(102,126,234,0.04) 100%); border-left: 6rpx solid #667eea; padding-left: 22rpx; }
+.term-row.highlight-row .term-label { color: #5a6fd6; font-weight: 800; font-size: 28rpx; }
+.term-row.highlight-row .term-rate { color: #4a5fc0; font-weight: 900; font-size: 44rpx; }
+.term-row.highlight-row .term-percent { color: #4a5fc0; font-weight: 700; }
+.term-row.highlight-row .term-min { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; font-weight: 700; box-shadow: 0 4rpx 12rpx rgba(102,126,234,0.35); }
 .term-label { width: 130rpx; font-size: 26rpx; color: #888; font-weight: 500; }
-.term-row.highlight-row .term-label { color: #667eea; font-weight: 700; }
 .term-rate-wrap { flex: 1; display: flex; align-items: baseline; }
 .term-rate { font-size: 40rpx; font-weight: 800; color: #667eea; letter-spacing: -1rpx; }
 .term-percent { font-size: 26rpx; color: #667eea; font-weight: 600; margin-left: 4rpx; }
