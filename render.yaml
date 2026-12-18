@@ -2,22 +2,18 @@ services:
   - type: web
     name: bank-rate-compare
     env: node
-    buildCommand: cd backend && npm install
+    buildCommand: cd backend && npm install --no-audit --no-fund
     startCommand: cd backend && node server.js
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
-      - key: DB_HOST
-        sync: false
-      - key: DB_PORT
-        value: "3306"
-      - key: DB_USER
-        sync: false
-      - key: DB_PASSWORD
-        sync: false
-      - key: DB_NAME
-        sync: false
+      - key: DB_TYPE
+        value: postgres
+      - key: DATABASE_URL
+        sync: false   # 在 Render 控制台手动填 Neon 连接字符串
+      - key: DB_SSL
+        value: "true"
       - key: JWT_SECRET
         value: bank_rate_compare_secret_key_2024
       - key: JWT_EXPIRES_IN
