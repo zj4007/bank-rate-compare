@@ -45,7 +45,17 @@ Page({
           return;
       }
 
-      const item = await app.request({ url });
+      let item = null;
+      try {
+        item = await app.request({ url, silent: true, timeout: 6000 });
+      } catch (error) {
+        console.warn('详情实时数据不可用，改用本地数据:', error);
+        try {
+          item = await app.getMockData(url);
+        } catch (e) {
+          item = null;
+        }
+      }
 
       if (item) {
         const rateLabels = {
@@ -88,6 +98,7 @@ Page({
     try {
       const favorites = await app.request({
         url: '/user/favorites',
+        silent: true,
         data: {
           userId: app.globalData.userInfo.id,
           type: this.data.type

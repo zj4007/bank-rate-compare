@@ -1,40 +1,143 @@
+const ratesData = require('./data/rates-data.js');
 App({
   onLaunch() {
     this.autoLogin();
+    this.detectApiHost();
   },
 
   globalData: {
     userInfo: null,
     token: null,
-    baseUrl: 'http://192.168.2.108:3000/api',
+    baseUrl: 'https://hungry-facts-decide.loca.lt/api',
     useMockData: false,
     isLoggingIn: false,
     isFirstLogin: false,
-    phoneNumber: null
+    phoneNumber: null,
+    lastRequestWasOffline: false,
+    // 各页面实时利率数据缓存，二次进入页面可秒开
+    ratesCache: {}
+  },
+
+  // 后端候选地址：WiFi 重连后局域网 IP 会变，启动时自动探测哪个可用
+  apiHosts: [
+    'https://hungry-facts-decide.loca.lt',
+    'http://localhost:3000',
+    'http://127.0.0.1:3000'
+  ],
+
+  // 探测可用后端地址：缓存命中直接用；没缓存时快速探测一次
+  detectApiHost() {
+    if (this._detecting) return this._detecting;
+    if (this._hostReady) return Promise.resolve(true);
+
+    const cached = wx.getStorageSync('apiHost');
+    // 上次命中过的地址直接用，不再额外探测（避免启动时多轮 /health 造成 429）
+    if (cached) {
+      this.globalData.baseUrl = `${cached}/api`;
+      this._hostReady = true;
+      return Promise.resolve(true);
+    }
+
+    const configured = (this.globalData.baseUrl || '').replace(/\/api\/?$/, '');
+    const hosts = [configured].concat(this.apiHosts).filter(Boolean);
+
+    const probe = new Promise((resolve) => {
+      let settled = false;
+      let pending = hosts.length;
+      if (!pending) return resolve(false);
+      hosts.forEach(host => {
+        wx.request({
+          url: `${host}/api/health`,
+          method: 'GET',
+          timeout: 1500,
+          success: (res) => {
+            if (settled) return;
+            if (res && res.data && res.data.code === 0) {
+              settled = true;
+              this.globalData.baseUrl = `${host}/api`;
+              wx.setStorageSync('apiHost', host);
+              resolve(true);
+            }
+          },
+          complete: () => {
+            pending -= 1;
+            if (!settled && pending === 0) {
+              settled = true;
+              resolve(false);
+            }
+          }
+        });
+      });
+    });
+
+    this._detecting = probe.then((ok) => {
+      this._detecting = null;
+      this._hostReady = true;
+      return ok;
+    });
+    return this._detecting;
+  },
+
+  // 按用户隔离的本地产品存储 key
+  // 已登录 → financeProducts_${userId}
+  // 未登录 → financeProducts_guest
+  getProductsKey() {
+    const uid = this.globalData.userInfo && this.globalData.userInfo.id;
+    return uid ? `financeProducts_${uid}` : 'financeProducts_guest';
   },
   autoLogin() {
     const token = wx.getStorageSync('token');
     const userInfo = wx.getStorageSync('userInfo');
     const phoneNumber = wx.getStorageSync('phoneNumber');
-    
     if (token && userInfo) {
       this.globalData.token = token;
       this.globalData.userInfo = userInfo;
       this.globalData.phoneNumber = phoneNumber;
     } else {
-      const mockUserInfo = {
-        id: 1,
-        nickname: '测试用户',
-        avatar: null,
-        phoneNumber: phoneNumber || '138****8888'
-      };
-      const mockToken = 'mock_token_1';
-      wx.setStorageSync('token', mockToken);
-      wx.setStorageSync('userInfo', mockUserInfo);
-      this.globalData.token = mockToken;
-      this.globalData.userInfo = mockUserInfo;
-      this.globalData.phoneNumber = phoneNumber;
+      this.globalData.token = null;
+      this.globalData.userInfo = null;
+      this.globalData.phoneNumber = null;
     }
+  },
+
+  // 需要登录才能进入的页面白名单
+  needLoginPages: [
+    '/pages/current/current',
+    '/pages/fixed/fixed',
+    '/pages/usd/usd',
+    '/pages/calculator/calculator',
+    '/pages/finance/finance',
+    '/pages/user/user'
+  ],
+
+  // 统一跳转守卫：没登录就弹登录页，登录完自动跳回目标页
+  guardNavigate(url) {
+    // 防抖：500ms 内重复点击只跳一次，避免页面栈竞态
+    const now = Date.now();
+    if (this._lastNavAt && now - this._lastNavAt < 500) {
+      return false;
+    }
+    this._lastNavAt = now;
+
+    const token = wx.getStorageSync('token');
+    const needLogin = this.needLoginPages.some(p => url.startsWith(p));
+    if (!needLogin || token) {
+      // 不需要登录，或者已经登录 → 直接跳
+      if (url.indexOf('/pages/index/index') === 0 || url.indexOf('/pages/user/user') === 0) {
+        const pages = getCurrentPages();
+        const current = pages.length ? `/${pages[pages.length - 1].route}` : '';
+        if (current === url) return true;
+        wx.switchTab({ url });
+      } else {
+        wx.navigateTo({ url });
+      }
+      return true;
+    }
+    // 需要登录但没登录 → 跳登录页，带 redirect
+    wx.navigateTo({
+      url: `/pages/login/login?redirect=${encodeURIComponent(url)}`
+    });
+    return false;
   },
   silentLogin() {
     if (this.globalData.isLoggingIn) {
@@ -80,12 +183,31 @@ App({
       this.globalData.userInfo = userInfo;
     }
   },
-  login() {
+  offlineLogin(extra = {}) {
+    return new Promise((resolve) => {
+      const storedPhoneNumber = wx.getStorageSync('phoneNumber');
+      const oldInfo = wx.getStorageSync('userInfo') || {};
+      const mockUserInfo = {
+        id: oldInfo.id || 1,
+        nickname: extra.nickname || oldInfo.nickname || '本地用户',
+        avatar: extra.avatar || oldInfo.avatar || null,
+        phoneNumber: storedPhoneNumber || oldInfo.phoneNumber || '138****8888'
+      };
+      const mockToken = 'offline_token_' + Date.now();
+      wx.setStorageSync('token', mockToken);
+      wx.setStorageSync('userInfo', mockUserInfo);
+      this.globalData.token = mockToken;
+      this.globalData.userInfo = mockUserInfo;
+      this.globalData.isFirstLogin = !storedPhoneNumber;
+      resolve(mockUserInfo);
+    });
+  },
+  login(extra = {}) {
     return new Promise((resolve, reject) => {
       wx.login({
         success: (res) => {
           if (res.code) {
-            this.getUserInfo(res.code).then(resolve).catch(reject);
+            this.getUserInfo(res.code, extra).then(resolve).catch(reject);
           } else {
             reject(new Error('登录失败'));
           }
@@ -95,97 +217,126 @@ App({
     });
   },
 
-  getUserInfo(code) {
+  getUserInfo(code, extra = {}) {
     return new Promise((resolve, reject) => {
       const storedPhoneNumber = wx.getStorageSync('phoneNumber');
       this.globalData.isFirstLogin = !storedPhoneNumber;
       
       if (this.globalData.useMockData) {
-        const mockUserInfo = {
-          id: 1,
-          nickname: '测试用户',
-          avatar: null,
-          phoneNumber: storedPhoneNumber || '138****8888'
-        };
-        const mockToken = 'mock_token_' + Date.now();
-        wx.setStorageSync('token', mockToken);
-        wx.setStorageSync('userInfo', mockUserInfo);
-        this.globalData.token = mockToken;
-        this.globalData.userInfo = mockUserInfo;
-        resolve(mockUserInfo);
+        this.offlineLogin(extra).then(resolve).catch(reject);
         return;
       }
-      
-      wx.request({
-        url: `${this.globalData.baseUrl}/auth/login`,
-        method: 'POST',
-        data: { code, phoneNumber: storedPhoneNumber },
-        success: (res) => {
-          if (res.data.code === 0) {
-            const { token, userInfo } = res.data.data;
-            
-            wx.setStorageSync('token', token);
-            wx.setStorageSync('userInfo', userInfo);
-            this.globalData.token = token;
-            this.globalData.userInfo = userInfo;
-            resolve(userInfo);
-          } else {
-            reject(new Error(res.data.message));
+
+      // 先探测可用后端地址，确保 baseUrl 正确
+      this.detectApiHost().then(() => {
+        wx.request({
+          url: `${this.globalData.baseUrl}/auth/login`,
+          method: 'POST',
+          data: {
+            code,
+            phoneNumber: storedPhoneNumber,
+            nickname: extra.nickname || null,
+            avatar: extra.avatar || null
+          },
+          success: (res) => {
+            if (res.data.code === 0) {
+              const { token, userInfo } = res.data.data;
+              
+              wx.setStorageSync('token', token);
+              wx.setStorageSync('userInfo', userInfo);
+              this.globalData.token = token;
+              this.globalData.userInfo = userInfo;
+              console.log('[login] 在线登录成功 userId=', userInfo.id);
+              resolve(userInfo);
+            } else {
+              console.warn('在线登录失败(' + res.data.message + ')，改用本地登录');
+              this.offlineLogin(extra).then(resolve).catch(reject);
+            }
+          },
+          fail: (err) => {
+            console.warn('在线登录不可用，改用本地登录:', err);
+            this.offlineLogin(extra).then(resolve).catch(reject);
           }
-        },
-        fail: reject
+        });
+      }).catch(() => {
+        this.offlineLogin(extra).then(resolve).catch(reject);
       });
     });
   },
 
 
 
+  resolveOffline(options, resolve, reject) {
+    this.globalData.lastRequestWasOffline = true;
+    this.getMockData(options.url, options).then(resolve).catch(reject);
+  },
+
   request(options) {
+    // 首次请求前先确认可用后端地址（通常几毫秒内命中上次缓存）
+    if (!this._hostReady) {
+      return this.detectApiHost().then(() => this.request(options));
+    }
+
     return new Promise((resolve, reject) => {
       if (this.globalData.useMockData) {
-        this.getMockData(options.url, options.data).then(resolve).catch(err => {
+        this.globalData.lastRequestWasOffline = true;
+        this.getMockData(options.url, options).then(resolve).catch(err => {
           this.showErrorToast('获取数据失败');
           reject(err);
         });
         return;
       }
       
-      const headers = {
+      const headers = Object.assign({
         'Content-Type': 'application/json'
-      };
+      }, options.header || {});
       
-      if (this.globalData.token) {
+      if (this.globalData.token && !headers['Authorization']) {
         headers['Authorization'] = `Bearer ${this.globalData.token}`;
       }
       
+      const isAdminUrl = options.url && options.url.indexOf('/admin/') !== -1;
+
       wx.request({
         url: `${this.globalData.baseUrl}${options.url}`,
         method: options.method || 'GET',
         data: options.data || {},
         header: headers,
+        timeout: options.timeout || 8000,
         success: (res) => {
           if (res.data.code === 0) {
+            this.globalData.lastRequestWasOffline = false;
             resolve(res.data.data);
-          } else if (res.data.code === 401) {
+          } else if (res.data.code === 401 && !isAdminUrl) {
+            // 业务 401 自动登录重试；admin 的 401 直接抛出，不触发登录循环
             this.login().then(() => {
-              this.request(options).then(resolve).catch(err => {
-                this.showErrorToast('登录失败，请重新尝试');
-                reject(err);
+              this.request(options).then(resolve).catch(() => {
+                this.resolveOffline(options, resolve, reject);
               });
-            }).catch(err => {
-              this.showErrorToast('登录失败，请重新尝试');
-              reject(err);
+            }).catch(() => {
+              this.resolveOffline(options, resolve, reject);
             });
           } else {
-            const errorMsg = res.data.message || '请求失败，请重试';
-            this.showErrorToast(errorMsg);
-            reject(new Error(errorMsg));
+            reject(res.data);
           }
         },
         fail: (err) => {
-          console.error('网络请求失败:', options.url, err);
-          this.showErrorToast('网络异常，请检查网络连接');
-          reject(err);
+          // admin 请求失败直接抛出，不触发探测重试（避免 429 和死循环）
+          if (isAdminUrl) {
+            reject(err);
+            return;
+          }
+          // IP 变了导致连不上 → 重新探测一次可用后端再试，避免长时间超时等待
+          if (!options.__hostRetry) {
+            this.detectApiHost().then(() => {
+              this.request(Object.assign({}, options, { __hostRetry: true }))
+                .then(resolve)
+                .catch(() => this.resolveOffline(options, resolve, reject));
+            });
+            return;
+          }
+          console.warn('网络请求失败，改用离线数据:', options.url, err);
+          this.resolveOffline(options, resolve, reject);
         }
       });
     });
@@ -249,6 +400,11 @@ App({
     });
   },
 
+  // 读取内置利率快照（由同步脚本从数据库导出的最新真实数据）
+  getRatesSnapshot() {
+    return ratesData;
+  },
+
   getMockData(url, options = {}) {
     return new Promise((resolve) => {
       const banks = {
@@ -262,131 +418,11 @@ App({
       const terms = ['3个月', '6个月', '1年', '2年', '3年', '5年'];
       const certTerms = ['1个月', '3个月', '6个月', '1年', '2年', '3年', '5年'];
 
-      const generateCurrentRates = () => {
-        const bankRates = {
-          '中国银行': 1.20,
-          '招商银行': 1.61,
-          '交通银行': 1.26,
-          '中信银行': 1.68,
-          '浦发银行': 1.65,
-          '民生银行': 1.29,
-          '光大银行': 1.39,
-          '平安银行': 1.96,
-          '华夏银行': 1.48,
-          '北京银行': 1.38,
-          '浙商银行': 1.42,
-          '微众银行': 3.44,
-          '网商银行': 1.64
-        };
+      const generateCurrentRates = () => { return ratesData.current; };
 
-        const rates = [];
-        let id = 1;
+      const generateFixedRates = () => { return ratesData.fixed; };
 
-        Object.keys(bankRates).forEach(bank => {
-          rates.push({
-            id: id++,
-            bank_name: bank,
-            product_name: '活钱理财',
-            rate: bankRates[bank],
-            min_amount: 0.1,
-            max_amount: 100000,
-            interest_type: '按日计息',
-            early_withdrawal: '随时可取',
-            update_time: new Date('2016-01-12 12:00'),
-            source: '2016年1月12日 12:00 数据'
-          });
-        });
-        return rates.sort((a, b) => b.rate - a.rate);
-      };
-
-      const generateFixedRates = () => {
-        const bankRates = {
-          '工商银行': { '6个月': 1.00, '1年': 1.10, '2年': 1.20, '3年': 1.55, '5年': 1.60 },
-          '建设银行': { '6个月': 1.00, '1年': 1.10, '2年': 1.20, '3年': 1.55, '5年': 1.30 },
-          '农业银行': { '6个月': 0.85, '1年': 0.95, '2年': 1.05, '3年': 1.25, '5年': 1.30 },
-          '中国银行': { '6个月': 0.85, '1年': 0.95, '2年': 1.05, '3年': 1.25, '5年': 1.30 },
-          '招商银行': { '6个月': 1.20, '1年': 1.30, '2年': 1.40, '3年': 1.25, '5年': 1.30 },
-          '交通银行': { '6个月': 0.85, '1年': 0.95, '2年': 1.05, '3年': 1.25, '5年': 1.30 },
-          '邮储银行': { '6个月': 1.00, '1年': 1.15, '2年': 1.20, '3年': 1.55, '5年': 1.60 },
-          '兴业银行': { '6个月': 1.20, '1年': 1.30, '2年': 1.40, '3年': 1.75 },
-          '中信银行': { '6个月': 1.20, '1年': 1.30, '2年': 1.40, '3年': 1.75, '5年': 1.35 },
-          '浦发银行': { '6个月': 1.20, '1年': 1.30, '2年': 1.40, '3年': 1.75 },
-          '民生银行': { '6个月': 1.30, '1年': 1.40, '2年': 1.40, '3年': 1.75 },
-          '光大银行': { '6个月': 1.20, '1年': 1.30, '2年': 1.40, '3年': 1.75, '5年': 1.75 },
-          '平安银行': { '6个月': 1.20, '1年': 1.30, '2年': 1.40 },
-          '华夏银行': { '6个月': 1.20, '1年': 1.30, '2年': 1.40, '3年': 1.75 },
-          '北京银行': { '6个月': 1.20, '1年': 1.30, '2年': 1.40, '3年': 1.60 },
-          '广发银行': { '6个月': 1.20, '1年': 1.30, '2年': 1.40, '3年': 1.75, '5年': 1.70 },
-          '浙商银行': { '6个月': 0.95, '2年': 1.30, '3年': 1.55, '5年': 1.60 },
-          '恒丰银行': { '6个月': 1.20, '1年': 1.30, '2年': 1.40, '3年': 1.75, '5年': 1.80 },
-          '渤海银行': { '6个月': 1.20, '1年': 1.40, '2年': 1.50, '3年': 1.90 },
-          '长沙银行': { '6个月': 1.20, '1年': 1.30, '2年': 1.40, '3年': 1.75, '5年': 1.60 },
-          '宁波银行': { '6个月': 1.20, '1年': 1.30, '2年': 1.50, '3年': 1.55, '5年': 1.60 },
-          '上海银行': { '6个月': 1.40, '1年': 1.50, '2年': 1.60, '3年': 1.80 },
-          '成都银行': { '6个月': 1.25, '1年': 1.35, '2年': 1.45, '3年': 1.80, '5年': 1.85 },
-          '微众银行': { '6个月': 1.30, '1年': 1.50, '2年': 1.60, '3年': 1.60, '5年': 1.60 },
-          '网商银行': { '6个月': 1.30, '1年': 1.50, '2年': 1.60, '3年': 1.60 },
-          '三湘银行': { '6个月': 1.30, '1年': 1.40, '2年': 2.00, '3年': 2.05, '5年': 2.00 }
-        };
-
-        const terms = ['6个月', '1年', '2年', '3年', '5年'];
-        const rates = [];
-        let id = 1;
-
-        Object.keys(bankRates).forEach(bank => {
-          terms.forEach(term => {
-            if (bankRates[bank][term] !== undefined) {
-              rates.push({
-                id: id++,
-                bank_name: bank,
-                term: term,
-                rate: bankRates[bank][term],
-                min_amount: 50,
-                update_time: new Date('2016-01-12 12:00'),
-                source: '2016年1月12日 12:00 数据'
-              });
-            }
-          });
-        });
-        return rates;
-      };
-
-      const generateUsdRates = () => {
-        const bankRates = {
-          '兴业银行': { '1个月': 2.20, '3个月': 2.30, '6个月': 2.50, '1年': 2.80, '2年': 2.80 },
-          '浦发银行': { '1个月': 0.20, '3个月': 2.30, '6个月': 2.50, '1年': 2.80, '2年': 2.80 },
-          '北京银行': { '3个月': 2.50, '6个月': 2.70, '1年': 3.00 },
-          '恒丰银行': { '1个月': 2.50, '3个月': 2.65, '6个月': 2.75, '1年': 3.10, '2年': 2.60 },
-          '渤海银行': { '1个月': 2.50, '3个月': 2.65, '6个月': 2.75, '1年': 3.10 },
-          '长沙银行': { '1个月': 3.00, '3个月': 3.10, '6个月': 3.30, '1年': 3.60, '2年': 3.60 },
-          '上海银行': { '3个月': 2.15, '6个月': 2.25, '1年': 2.35 },
-          '成都银行': { '1个月': 0.20, '3个月': 0.60, '6个月': 2.50, '1年': 2.80, '2年': 2.60 }
-        };
-
-        const terms = ['1个月', '3个月', '6个月', '1年', '2年'];
-        const rates = [];
-        let id = 1;
-
-        Object.keys(bankRates).forEach(bank => {
-          terms.forEach(term => {
-            if (bankRates[bank][term] !== undefined) {
-              rates.push({
-                id: id++,
-                bank_name: bank,
-                term: term,
-                rate: bankRates[bank][term],
-                min_amount: 2000,
-                max_amount: 100000,
-                interest_type: '到期还本付息',
-                early_withdrawal: '支持提前支取，按活期利率计息',
-                update_time: new Date('2016-01-12 12:00'),
-                source: '2016年1月12日 12:00 数据'
-              });
-            }
-          });
-        });
-        return rates;
-      };
+      const generateUsdRates = () => { return ratesData.usd; };
 
       function generateGroups() {
         const groups = [
@@ -1586,6 +1622,47 @@ App({
         };
       }
 
+      // ===== 离线本地状态（无需后端）=====
+      const pad2 = n => String(n).padStart(2, '0');
+      const dateKey = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      const timeText = () => {
+        const d = new Date();
+        return `${dateKey(d)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+      };
+      const getOfflineProfile = () => {
+        let p = wx.getStorageSync('offline_profile');
+        if (!p || typeof p !== 'object') {
+          p = { points: 0, totalPoints: 0, level: 1, levelName: '新手', nextLevelPoints: 100, nextLevelName: '初级', progress: 0 };
+          wx.setStorageSync('offline_profile', p);
+        }
+        return p;
+      };
+      const saveOfflineProfile = p => { wx.setStorageSync('offline_profile', p); return p; };
+      const getOfflineCheckin = () => {
+        let s = wx.getStorageSync('offline_checkin');
+        if (!s || typeof s !== 'object') {
+          s = { isChecked: false, consecutiveDays: 0, monthlyCheckins: 0, lastDate: '' };
+          wx.setStorageSync('offline_checkin', s);
+        }
+        return s;
+      };
+      const getOfflineRecords = () => wx.getStorageSync('offline_points_records') || [];
+      const getOfflineLottery = () => wx.getStorageSync('offline_lottery_history') || [];
+      const addOfflinePoints = (points, description) => {
+        const p = getOfflineProfile();
+        p.points = (p.points || 0) + points;
+        p.totalPoints = (p.totalPoints || 0) + points;
+        p.level = p.totalPoints >= 1000 ? 4 : p.totalPoints >= 500 ? 3 : p.totalPoints >= 100 ? 2 : 1;
+        p.levelName = ['新手', '初级', '中级', '高级'][p.level - 1];
+        p.nextLevelPoints = [100, 500, 1000, 5000][p.level - 1];
+        p.progress = Math.min(100, Math.round((p.totalPoints % p.nextLevelPoints) / p.nextLevelPoints * 100));
+        saveOfflineProfile(p);
+        const records = getOfflineRecords();
+        records.unshift({ description: description || '积分变动', points, created_at: timeText() });
+        wx.setStorageSync('offline_points_records', records.slice(0, 100));
+        return p;
+      };
+
       let data = [];
       if (url.includes('/detail/')) {
         const [base, id] = url.split('/detail/');
@@ -1762,6 +1839,157 @@ App({
         data = {
           success: true
         };
+      } else if (url.includes('/points/profile')) {
+        data = getOfflineProfile();
+      } else if (url.includes('/points/records')) {
+        const records = getOfflineRecords();
+        const page = options.page || (options.data && options.data.page) || 1;
+        const limit = options.limit || (options.data && options.data.limit) || 10;
+        data = { records: records.slice((page - 1) * limit, page * limit) };
+      } else if (url.includes('/checkin/status')) {
+        const s = getOfflineCheckin();
+        data = { isChecked: s.isChecked, consecutiveDays: s.consecutiveDays, monthlyCheckins: s.monthlyCheckins };
+      } else if (url.includes('/checkin/calendar')) {
+        const now = new Date();
+        const records = getOfflineRecords().filter(r => (r.description || '').indexOf('签到') >= 0);
+        const days = [];
+        const total = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        for (let i = 1; i <= total; i++) {
+          const d = new Date(now.getFullYear(), now.getMonth(), i);
+          const key = dateKey(d);
+          const rec = records.find(r => (r.created_at || '').indexOf(key) === 0);
+          days.push({
+            date: key,
+            day: i,
+            isToday: i === now.getDate(),
+            isChecked: !!rec,
+            points: rec ? rec.points : 0,
+            reward: rec && rec.reward ? rec.reward : ''
+          });
+        }
+        data = { days };
+      } else if (url.includes('/checkin/checkin')) {
+        const today = dateKey(new Date());
+        const s = getOfflineCheckin();
+        if (s.lastDate === today) {
+          data = { success: false, points: 0, consecutiveDays: s.consecutiveDays, message: '今日已签到' };
+        } else {
+          const y = new Date();
+          y.setDate(y.getDate() - 1);
+          s.consecutiveDays = s.lastDate === dateKey(y) ? (s.consecutiveDays || 0) + 1 : 1;
+          s.lastDate = today;
+          s.isChecked = true;
+          s.monthlyCheckins = (s.monthlyCheckins || 0) + 1;
+          wx.setStorageSync('offline_checkin', s);
+          addOfflinePoints(10, '每日签到');
+          data = { success: true, points: 10, consecutiveDays: s.consecutiveDays, reward: '+10积分', message: '签到成功' };
+        }
+      } else if (url.includes('/gamification/lottery/history')) {
+        const page = options.page || (options.data && options.data.page) || 1;
+        data = { records: getOfflineLottery().slice(page - 1, page) };
+      } else if (url.includes('/gamification/lottery/daily')) {
+        const prizes = ['5积分', '10积分', '20积分', '谢谢参与'];
+        const name = prizes[Math.floor(Math.random() * prizes.length)];
+        const records = getOfflineLottery();
+        records.unshift({ created_at: timeText(), prize: { name } });
+        wx.setStorageSync('offline_lottery_history', records);
+        if (name !== '谢谢参与') addOfflinePoints(parseInt(name, 10), '每日抽奖');
+        data = { prize: { name } };
+      } else if (url.includes('/gamification/my-stats')) {
+        data = { rank: 128, points: getOfflineProfile().points, achievementCount: 3 };
+      } else if (url.includes('/gamification/achievements')) {
+        const s = getOfflineCheckin();
+        const p = getOfflineProfile();
+        data = {
+          achievements: [
+            { code: 'checkin_7', name: '连续签到7天', description: '连续签到7天', currentValue: s.consecutiveDays, targetValue: 7, isUnlocked: s.consecutiveDays >= 7 },
+            { code: 'points_100', name: '积分达人', description: '累计100积分', currentValue: p.totalPoints, targetValue: 100, isUnlocked: p.totalPoints >= 100 },
+            { code: 'alert_5', name: '预警达人', description: '设置5个利率预警', currentValue: 0, targetValue: 5, isUnlocked: false }
+          ]
+        };
+      } else if (url.includes('/gamification/leaderboard')) {
+        data = {
+          leaderboard: [
+            { user_id: 101, nickname: '理财达人', avatar: '👨', points: 2680 },
+            { user_id: 102, nickname: '稳健投资者', avatar: '👩', points: 2150 },
+            { user_id: 103, nickname: '阳光小美', avatar: '👩', points: 1980 },
+            { user_id: 1, nickname: (wx.getStorageSync('userInfo') || {}).nickname || '我', avatar: '😊', points: getOfflineProfile().points }
+          ]
+        };
+      } else if (url.includes('/alerts/list')) {
+        data = { alerts: wx.getStorageSync('offline_alerts') || [] };
+      } else if (url.includes('/banks/list')) {
+        data = { banks: [{ id: 'ICBC', name: '工商银行' }, { id: 'CCB', name: '建设银行' }, { id: 'ABC', name: '农业银行' }, { id: 'BOC', name: '中国银行' }, { id: 'CMB', name: '招商银行' }] };
+      } else if (url.includes('/alerts/create')) {
+        const list = wx.getStorageSync('offline_alerts') || [];
+        const item = Object.assign({ id: Date.now(), created_at: timeText() }, options.data || {});
+        list.unshift(item);
+        wx.setStorageSync('offline_alerts', list);
+        data = { success: true, alert: item, message: '创建成功' };
+      } else if (url.includes('/recommendations/list') || url.includes('/recommendations/refresh')) {
+        // 用最新数据快照里的活钱理财 Top5 生成推荐，避免展示旧利率
+        const topCurrent = (ratesData.current || []).slice().sort((a, b) => b.rate - a.rate).slice(0, 5);
+        const list = topCurrent.length > 0
+          ? topCurrent.map(r => ({ name: r.bank_name, terms: [r.product_name || '活期'], rates: [r.rate] }))
+          : [
+              { name: '微众银行', terms: ['活期'], rates: [3.44] },
+              { name: '平安银行', terms: ['活期'], rates: [1.96] }
+            ];
+        data = {
+          recommendations: list.map((b, i) => ({
+            id: i + 1,
+            bankName: b.name,
+            terms: JSON.stringify(b.terms),
+            rates: JSON.stringify(b.rates),
+            rate: b.rates[0],
+            score: 100 - i
+          }))
+        };
+      } else if (url.includes('/invitation/my-code')) {
+        data = { success: true, data: { inviteCode: 'OFFLINE888' } };
+      } else if (url.includes('/invitation/records')) {
+        data = { success: true, data: { invitations: wx.getStorageSync('offline_invitations') || [] } };
+      } else if (url.includes('/invitation/rewards')) {
+        data = { success: true, data: { totalPoints: getOfflineProfile().points } };
+      } else if (url.includes('/invitation/use')) {
+        const invitations = wx.getStorageSync('offline_invitations') || [];
+        invitations.unshift({ createdAt: Date.now(), code: (options.data && options.data.code) || 'OFFLINE', nickname: '好友' });
+        wx.setStorageSync('offline_invitations', invitations);
+        addOfflinePoints(20, '邀请好友');
+        data = { success: true, message: '邀请成功' };
+      } else if (url.includes('/special/apply')) {
+        const list = wx.getStorageSync('offline_special_applications') || [];
+        list.unshift(Object.assign({ id: Date.now(), status: '待处理', created_at: timeText() }, options.data || {}));
+        wx.setStorageSync('offline_special_applications', list);
+        data = { success: true };
+      } else if (url.includes('/special/my-profits')) {
+        data = { list: wx.getStorageSync('offline_special_applications') || [] };
+      } else if (url.includes('/auth/update-profile')) {
+        const info = wx.getStorageSync('userInfo') || {};
+        const updated = Object.assign({}, info, options.data || {});
+        wx.setStorageSync('userInfo', updated);
+        this.globalData.userInfo = updated;
+        data = { code: 0, message: '保存成功' };
+      } else if (url.includes('/user/favorites')) {
+        data = wx.getStorageSync('offline_favorites') || [];
+      } else if (url.includes('/user/favorite')) {
+        const favorites = wx.getStorageSync('offline_favorites') || [];
+        const key = String((options.data && options.data.productId) || '');
+        const idx = favorites.findIndex(f => String(f.product_id) === key);
+        let isFavorite;
+        if (idx >= 0) {
+          favorites.splice(idx, 1);
+          isFavorite = false;
+        } else {
+          favorites.push(Object.assign({}, options.data || {}));
+          isFavorite = true;
+        }
+        wx.setStorageSync('offline_favorites', favorites);
+        data = { isFavorite };
+      } else if (url.includes('/vip/status')) {
+        data = { isVip: false, vipExpireAt: null };
+      } else if (url.includes('/vip/plans')) {
+        data = { plans: [] };
       } else {
         data = mockData[url] || [];
         if (typeof data === 'function') {

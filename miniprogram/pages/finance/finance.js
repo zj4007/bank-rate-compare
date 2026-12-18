@@ -1,9 +1,12 @@
+const app = getApp();
+
 Page({
   data: {
     products: [],
     totalAmount: '0',
     pendingInterest: '0',
     upcomingMaturity: '0',
+    maturedCount: '0',
     averageRate: '0',
     totalInterest: '0',
     showAddModal: false,
@@ -18,15 +21,15 @@ Page({
       rate: '',
       term: '',
       termIndex: 0,
+      customDays: '',
       depositDate: '',
       maturityDate: ''
     },
-    productTypes: ['活期', '定期', '美元'],
-    termOptions: ['活期', '3个月', '6个月', '1年', '2年', '3年', '5年']
+    productTypes: ['活期', '定期', '美元', '理财'],
+    termOptions: ['活期', '3个月', '6个月', '1年', '2年', '3年', '5年', '自定义']
   },
 
   onLoad() {
-    this.initMockData();
     this.loadProducts();
     this.calculateOverview();
   },
@@ -38,69 +41,30 @@ Page({
     wx.stopPullDownRefresh();
   },
 
-  initMockData() {
-    const existingProducts = wx.getStorageSync('financeProducts');
-    if (!existingProducts || existingProducts.length === 0) {
-      const mockProducts = [
-        {
-          bankName: '招商银行',
-          productName: '朝朝宝',
-          type: 'current',
-          amount: '10000',
-          rate: '2.50',
-          term: '活期',
-          depositDate: '2026-01-01',
-          maturityDate: '2026-12-31'
-        },
-        {
-          bankName: '工商银行',
-          productName: '定期存款',
-          type: 'fixed',
-          amount: '50000',
-          rate: '3.00',
-          term: '1年',
-          depositDate: '2026-01-01',
-          maturityDate: '2027-01-01'
-        },
-        {
-          bankName: '中国银行',
-          productName: '美元存款',
-          type: 'usd',
-          amount: '5000',
-          rate: '3.50',
-          term: '6个月',
-          depositDate: '2026-01-01',
-          maturityDate: '2026-07-01'
-        }
-      ];
-      wx.setStorageSync('financeProducts', mockProducts);
-    }
-  },
-
   loadProducts() {
-    const products = wx.getStorageSync('financeProducts') || [];
+    const products = wx.getStorageSync(app.getProductsKey()) || [];
     const now = new Date();
     
     // Calculate days until maturity and expected interest for each product
     const processedProducts = products.map((product, index) => {
       const maturityDate = new Date(product.maturityDate);
-      const daysUntilMaturity = Math.ceil((maturityDate - now) / (1000 * 60 * 60 * 24));
+      const depositDate = new Date(product.depositDate);
+      const rawDays = Math.ceil((maturityDate - now) / (1000 * 60 * 60 * 24));
+      const totalDays = Math.ceil((maturityDate - depositDate) / (1000 * 60 * 60 * 24));
+      const daysUntilMaturity = rawDays < 0 ? 0 : rawDays;
+      const isMatured = rawDays < 0;
       
-      // Calculate expected interest
-      let expectedInterest = 0;
-      if (product.type === 'current') {
-        // For current deposits, calculate based on 365 days
-        expectedInterest = (parseFloat(product.amount) * parseFloat(product.rate) / 100) / 365 * daysUntilMaturity;
-      } else {
-        // For fixed deposits, calculate based on full term
-        expectedInterest = parseFloat(product.amount) * parseFloat(product.rate) / 100;
-      }
+      // Calculate expected interest = 本金 × 年利率 × (总天数 / 365)
+      const amount = parseFloat(product.amount);
+      const rate = parseFloat(product.rate) / 100;
+      const interest = amount * rate * (totalDays / 365);
       
       return {
         ...product,
         id: index + 1,
         daysUntilMaturity,
-        expectedInterest: expectedInterest.toFixed(2)
+        isMatured,
+        expectedInterest: interest.toFixed(2)
       };
     });
     
@@ -117,8 +81,11 @@ Page({
     // Calculate pending interest
     const pendingInterest = products.reduce((sum, product) => sum + parseFloat(product.expectedInterest), 0);
     
-    // Calculate upcoming maturity (products maturing within 30 days)
-    const upcomingMaturity = products.filter(product => product.daysUntilMaturity <= 30).length;
+    // Calculate upcoming maturity (products maturing within 30 days, not yet matured)
+    const upcomingMaturity = products.filter(product => !product.isMatured && product.daysUntilMaturity <= 30).length;
+    
+    // Calculate matured count
+    const maturedCount = products.filter(product => product.isMatured).length;
     
     // Calculate average rate
     const totalRate = products.reduce((sum, product) => sum + parseFloat(product.rate), 0);
@@ -128,6 +95,7 @@ Page({
       totalAmount: totalAmount.toFixed(2),
       pendingInterest: pendingInterest.toFixed(2),
       upcomingMaturity,
+      maturedCount,
       averageRate,
       totalInterest: pendingInterest.toFixed(2)
     });
@@ -240,7 +208,7 @@ Page({
 
   handleTypeChange(e) {
     const typeIndex = e.detail.value;
-    const types = ['current', 'fixed', 'usd'];
+    const types = ['current', 'fixed', 'usd', 'finance'];
     this.setData({
       'newProduct.typeIndex': typeIndex,
       'newProduct.type': types[typeIndex]
@@ -272,37 +240,41 @@ Page({
   },
   
   handleTermChange(e) {
-    const termIndex = e.detail.value;
+    const termIndex = parseInt(e.detail.value);
     const term = this.data.termOptions[termIndex];
     this.setData({
       'newProduct.termIndex': termIndex,
       'newProduct.term': term
     });
-    
-    // Recalculate maturity date
+    this.calculateMaturityDate();
+  },
+
+  handleCustomDays(e) {
+    const days = e.detail.value;
+    this.setData({
+      'newProduct.customDays': days,
+      'newProduct.term': days ? `${days}天` : '自定义'
+    });
     this.calculateMaturityDate();
   },
   
   calculateMaturityDate() {
-    const { depositDate, term, type } = this.data.newProduct;
+    const { depositDate, term, customDays, type } = this.data.newProduct;
     if (!depositDate || !term) return;
     
     const date = new Date(depositDate);
     
     if (type === 'current') {
-      // For current deposits, set maturity date to 1 year later
       date.setFullYear(date.getFullYear() + 1);
-    } else if (type === 'fixed' || type === 'usd') {
-      // For fixed and USD deposits, calculate based on term
-      if (term.includes('年')) {
-        const years = parseInt(term);
-        date.setFullYear(date.getFullYear() + years);
-      } else if (term.includes('月')) {
-        const months = parseInt(term);
-        date.setMonth(date.getMonth() + months);
-      } else if (term.includes('天')) {
-        const days = parseInt(term);
+    } else if (type === 'fixed' || type === 'usd' || type === 'finance') {
+      if (term === '自定义' || term.includes('天') && customDays) {
+        const days = term === '自定义' ? parseInt(customDays) : parseInt(term);
+        if (!days || isNaN(days)) return;
         date.setDate(date.getDate() + days);
+      } else if (term.includes('年')) {
+        date.setFullYear(date.getFullYear() + parseInt(term));
+      } else if (term.includes('月')) {
+        date.setMonth(date.getMonth() + parseInt(term));
       }
     }
     
@@ -356,6 +328,14 @@ Page({
       });
       return;
     }
+
+    if (newProduct.term === '自定义' && (!newProduct.customDays || parseInt(newProduct.customDays) <= 0)) {
+      wx.showToast({
+        title: '请输入自定义天数',
+        icon: 'none'
+      });
+      return;
+    }
     
     if (!newProduct.depositDate) {
       wx.showToast({
@@ -383,7 +363,7 @@ Page({
     }
     
     // Save to storage
-    const products = wx.getStorageSync('financeProducts') || [];
+    const products = wx.getStorageSync(app.getProductsKey()) || [];
     
     if (isEditing && editingProductId) {
       // Update existing product
@@ -393,11 +373,11 @@ Page({
         }
         return product;
       });
-      wx.setStorageSync('financeProducts', updatedProducts);
+      wx.setStorageSync(app.getProductsKey(), updatedProducts);
     } else {
       // Add new product
       products.push(newProduct);
-      wx.setStorageSync('financeProducts', products);
+      wx.setStorageSync(app.getProductsKey(), products);
     }
     
     // Reload products
@@ -437,14 +417,14 @@ Page({
   showProductDetail(product) {
     wx.showModal({
       title: product.productName,
-      content: `银行：${product.bankName}\n类型：${product.type === 'current' ? '活期' : product.type === 'fixed' ? '定期' : '美元'}\n金额：¥${product.amount}\n利率：${product.rate}%\n期限：${product.term}\n存款日期：${product.depositDate}\n到期日期：${product.maturityDate}\n预期利息：¥${product.expectedInterest}\n距离到期：${product.daysUntilMaturity}天`,
+      content: `银行：${product.bankName}\n类型：${product.type === 'current' ? '活期' : product.type === 'fixed' ? '定期' : product.type === 'usd' ? '美元' : '理财'}\n金额：¥${product.amount}\n利率：${product.rate}%\n期限：${product.term}\n存款日期：${product.depositDate}\n到期日期：${product.maturityDate}\n预期利息：¥${product.expectedInterest}\n距离到期：${product.daysUntilMaturity}天`,
       showCancel: false,
       confirmText: '确定'
     });
   },
   
   editProduct(product) {
-    const typeIndex = ['current', 'fixed', 'usd'].indexOf(product.type);
+    const typeIndex = ['current', 'fixed', 'usd', 'finance'].indexOf(product.type);
     const termIndex = this.data.termOptions.indexOf(product.term);
     this.setData({
       showAddModal: true,
@@ -467,9 +447,9 @@ Page({
       confirmText: '删除',
       success: (res) => {
         if (res.confirm) {
-          const products = wx.getStorageSync('financeProducts') || [];
+          const products = wx.getStorageSync(app.getProductsKey()) || [];
           const updatedProducts = products.filter((_, index) => index + 1 !== product.id);
-          wx.setStorageSync('financeProducts', updatedProducts);
+          wx.setStorageSync(app.getProductsKey(), updatedProducts);
           
           this.loadProducts();
           this.calculateOverview();
@@ -510,7 +490,7 @@ Page({
 
   showFilter() {
     wx.showActionSheet({
-      itemList: ['全部产品', '活期产品', '定期产品', '美元产品', '即将到期', '按利率排序', '按到期时间排序'],
+      itemList: ['全部产品', '活期产品', '定期产品', '美元产品', '理财产品', '即将到期', '按利率排序', '按到期时间排序'],
       success: (res) => {
         switch (res.tapIndex) {
           case 0:
@@ -526,12 +506,15 @@ Page({
             this.filterProducts('usd');
             break;
           case 4:
-            this.filterProducts('maturity');
+            this.filterProducts('finance');
             break;
           case 5:
-            this.sortProducts('rate');
+            this.filterProducts('maturity');
             break;
           case 6:
+            this.sortProducts('rate');
+            break;
+          case 7:
             this.sortProducts('maturity');
             break;
         }
@@ -540,7 +523,7 @@ Page({
   },
   
   filterProducts(type) {
-    const allProducts = wx.getStorageSync('financeProducts') || [];
+    const allProducts = wx.getStorageSync(app.getProductsKey()) || [];
     const now = new Date();
     
     let filteredProducts = allProducts;
@@ -556,20 +539,20 @@ Page({
     
     const processedProducts = filteredProducts.map((product, index) => {
       const maturityDate = new Date(product.maturityDate);
-      const daysUntilMaturity = Math.ceil((maturityDate - now) / (1000 * 60 * 60 * 24));
-      
-      let expectedInterest = 0;
-      if (product.type === 'current') {
-        expectedInterest = (parseFloat(product.amount) * parseFloat(product.rate) / 100) / 365 * daysUntilMaturity;
-      } else {
-        expectedInterest = parseFloat(product.amount) * parseFloat(product.rate) / 100;
-      }
+      const depositDate = new Date(product.depositDate);
+      const rawDays = Math.ceil((maturityDate - now) / (1000 * 60 * 60 * 24));
+      const totalDays = Math.ceil((maturityDate - depositDate) / (1000 * 60 * 60 * 24));
+      const daysUntilMaturity = rawDays < 0 ? 0 : rawDays;
+      const isMatured = rawDays < 0;
+      const amount = parseFloat(product.amount);
+      const rate = parseFloat(product.rate) / 100;
+      const interest = amount * rate * (totalDays / 365);
       
       return {
         ...product,
         id: index + 1,
         daysUntilMaturity,
-        expectedInterest: expectedInterest.toFixed(2)
+        expectedInterest: interest.toFixed(2)
       };
     });
     
@@ -618,5 +601,16 @@ Page({
         }
       }
     });
+  },
+
+  onShareAppMessage() {
+    return {
+      title: '财务管家 - 我的存款资产一目了然',
+      path: '/pages/finance/finance'
+    };
+  },
+
+  onShareTimeline() {
+    return { title: '财务管家 - 我的存款资产一目了然' };
   }
 });

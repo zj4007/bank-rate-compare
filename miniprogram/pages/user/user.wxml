@@ -1,6 +1,6 @@
 <view class="container">  <view class="user-header" wx:if="{{userInfo}}">
     <view class="avatar-section">
-      <image class="avatar" src="{{userInfo.avatar || ''}}" mode="aspectFill" bindtap="handleUpdateProfile"></image>
+      <image class="avatar" src="{{userInfo.avatar || ''}}" mode="aspectFill" bindtap="onAvatarTap"></image>
       <view class="user-info">
         <text class="nickname">{{userInfo.nickname || '未设置昵称'}}</text>
         <text class="user-id">ID: {{userInfo.id}}</text>

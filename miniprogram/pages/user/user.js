@@ -36,7 +36,7 @@ Page({
   },
 
   loadFinanceStats() {
-    const products = wx.getStorageSync('financeProducts') || [];
+    const products = wx.getStorageSync(app.getProductsKey()) || [];
     
     const totalProducts = products.length;
     const totalAmount = products.reduce((sum, product) => {
@@ -75,22 +75,7 @@ Page({
   },
 
   async handleLogin() {
-    try {
-      wx.showLoading({ title: '登录中...' });
-      await app.silentLogin();
-      this.setData({ userInfo: app.globalData.userInfo });
-      wx.hideLoading();
-      wx.showToast({
-        title: '登录成功',
-        icon: 'success'
-      });
-    } catch (error) {
-      wx.hideLoading();
-      wx.showToast({
-        title: '登录失败',
-        icon: 'none'
-      });
-    }
+    wx.navigateTo({ url: '/pages/login/login' });
   },
 
   handleLogout() {
@@ -168,6 +153,21 @@ Page({
           });
         }
       });
+    }
+  },
+
+  // 连续点头像 6 次进入管理后台（隐藏入口）
+  _avatarTaps: 0,
+  _avatarTapTimer: null,
+
+  onAvatarTap() {
+    this._avatarTaps = (this._avatarTaps || 0) + 1;
+    if (this._avatarTapTimer) clearTimeout(this._avatarTapTimer);
+    this._avatarTapTimer = setTimeout(() => { this._avatarTaps = 0; }, 2000);
+
+    if (this._avatarTaps >= 6) {
+      this._avatarTaps = 0;
+      wx.navigateTo({ url: '/pages/admin/admin' });
     }
   },
 

@@ -220,5 +220,16 @@ Page({
     wx.navigateTo({
       url: `/pages/special-detail/special-detail?id=${id}`
     });
+  },
+
+  onShareAppMessage() {
+    return {
+      title: '特色定存 - 高息定期存款精选',
+      path: '/pages/special/special'
+    };
+  },
+
+  onShareTimeline() {
+    return { title: '特色定存 - 高息定期存款精选' };
   }
 });

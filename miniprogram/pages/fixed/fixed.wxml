@@ -17,14 +17,14 @@
   </view>
 
   <view class="sort-bar">
-    <scroll-view class="sort-scroll" scroll-x enable-flex>
+    <view class="sort-scroll">
       <view wx:for="{{['6个月','1年','2年','3年','5年']}}" wx:key="*this"
             class="sort-chip {{sortTerm === item ? 'active' : ''}}"
             bindtap="sortData" data-term="{{item}}">
         {{item}}
         <text class="sort-arrow" wx:if="{{sortTerm === item}}">{{sortOrder === 'desc' ? '↓' : '↑'}}</text>
       </view>
-    </scroll-view>
+    </view>
   </view>
 
   <view class="card-list" wx:if="{{productList.length > 0}}">

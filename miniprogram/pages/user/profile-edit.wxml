@@ -1,77 +1,36 @@
 <view class="container">
-  <view class="form-section">
-    <view class="avatar-section">
-      <view class="avatar-container" bindtap="chooseAvatar">
-        <image class="avatar" src="{{avatarUrl || 'https://img.icons8.com/ios-filled/50/000000/user.png'}}" mode="aspectFill"></image>
-        <view class="avatar-upload" wx:if="{{!uploading}}">
-          <text class="upload-text">更换头像</text>
+  <view class="header">
+    <text class="title">完善个人资料</text>
+    <text class="subtitle">点击下面两项自动从微信获取</text>
+  </view>
+
+  <view class="form-card">
+    <!-- 头像：微信官方 chooseAvatar -->
+    <view class="form-row">
+      <text class="row-label">头像</text>
+      <button class="avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+        <image wx:if="{{avatarUrl}}" class="avatar-img" src="{{avatarUrl}}" mode="aspectFill"></image>
+        <view wx:else class="avatar-placeholder">
+          <text class="avatar-emoji">👤</text>
         </view>
-        <view class="avatar-loading" wx:if="{{uploading}}">
-          <text class="loading-text">上传中...</text>
-        </view>
-      </view>
+      </button>
     </view>
 
-    <view class="form-item">
-      <view class="form-label">昵称</view>
-      <input class="form-input" 
-             placeholder="请输入昵称" 
-             value="{{formData.nickname}}"
-             bindinput="handleInput"
-             data-field="nickname"></input>
-    </view>
-
-    <view class="form-item">
-      <view class="form-label">手机号</view>
-      <input class="form-input" 
-             placeholder="请输入手机号" 
-             value="{{formData.phone}}"
-             bindinput="handleInput"
-             data-field="phone"
-             type="number"></input>
-    </view>
-
-    <view class="form-item">
-      <view class="form-label">邮箱</view>
-      <input class="form-input" 
-             placeholder="请输入邮箱" 
-             value="{{formData.email}}"
-             bindinput="handleInput"
-             data-field="email"
-             type="text"></input>
-    </view>
-
-    <view class="form-item">
-      <view class="form-label">性别</view>
-      <picker class="form-input" range="{{genderOptions}}" value="{{genderIndex}}" bindchange="handleGenderChange">
-        <view class="picker-text">{{genderOptions[genderIndex]}}</view>
-      </picker>
-    </view>
-
-    <view class="form-item">
-      <view class="form-label">年龄</view>
-      <picker class="form-input" range="{{ageOptions}}" value="{{ageIndex}}" bindchange="handleAgeChange">
-        <view class="picker-text">{{ageOptions[ageIndex]}}</view>
-      </picker>
-    </view>
-
-    <view class="form-item">
-      <view class="form-label">地区</view>
-      <picker class="form-input" range="{{regionOptions}}" value="{{regionIndex}}" bindchange="handleRegionChange">
-        <view class="picker-text">{{regionOptions[regionIndex]}}</view>
-      </picker>
-    </view>
-
-    <view class="form-item">
-      <view class="form-label">学历</view>
-      <picker class="form-input" range="{{educationOptions}}" value="{{educationIndex}}" bindchange="handleEducationChange">
-        <view class="picker-text">{{educationOptions[educationIndex]}}</view>
-      </picker>
+    <!-- 昵称：微信官方 type=nickname -->
+    <view class="form-row">
+      <text class="row-label">昵称</text>
+      <input
+        class="nickname-input"
+        type="nickname"
+        placeholder="点击自动填入微信昵称"
+        value="{{nickname}}"
+        bindblur="onNicknameBlur"
+        bindinput="onNicknameInput"
+      />
     </view>
   </view>
 
-  <view class="button-section">
-    <button class="cancel-btn" bindtap="cancel">取消</button>
-    <button class="save-btn" bindtap="saveProfile">保存</button>
-  </view>
+  <button class="save-btn {{canSave ? '' : 'disabled'}}" bindtap="onSave">
+    完成
+  </button>
 </view>

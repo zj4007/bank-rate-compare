@@ -6,6 +6,7 @@ Page({
     allProducts: [],
     searchKeyword: '',
     updateTime: '',
+    dataSource: '',
     productCount: 0,
     topRates: [],
     sortTerm: 'rate',
@@ -30,38 +31,77 @@ Page({
   },
 
   async loadData() {
-    this.setData({ loading: true });
+    // 内置快照 = 从数据库同步的最新真实数据，作为默认来源与兜底
+    const snapshot = app.getRatesSnapshot();
+    const snapshotData = (snapshot && Array.isArray(snapshot.current) && snapshot.current.length > 0)
+      ? snapshot.current
+      : null;
+    const snapshotTime = (snapshot && snapshot.syncedAt) || '';
 
-    try {
-      const data = await app.request({ url: '/current/list' });
-      
-      const formattedData = data.map(item => ({
-        id: item.id,
-        bankName: item.bank_name,
-        productName: item.product_name || '活期理财',
-        rate: item.rate,
-        minAmount: item.min_amount,
-        updateTime: this.formatTime(item.update_time)
-      }));
-
-      const latestTime = data.reduce((latest, item) => {
-        const time = new Date(item.update_time).getTime();
-        return Number.isFinite(time) && time > latest ? time : latest;
-      }, 0);
-
-      this.setData({
-        allProducts: formattedData,
-        updateTime: latestTime ? this.formatDateTime(latestTime) : '',
-        loading: false
-      });
-
-      this.calculateTopRates();
-      this.applyFilterAndSort();
-    } catch (error) {
-      console.error('加载活钱理财数据失败:', error);
-      this.setData({ loading: false });
-      wx.showToast({ title: '数据加载失败', icon: 'none' });
+    // 1. 先用缓存/内置快照立即渲染，页面秒开
+    const cached = app.globalData.ratesCache && app.globalData.ratesCache.current;
+    const instant = (cached && cached.length > 0) ? cached : snapshotData;
+    if (instant && instant.length > 0) {
+      this.applyData(instant, '最新数据', snapshotTime);
+    } else {
+      this.setData({ loading: true });
     }
+
+    // 2. 后台刷新实时数据
+    try {
+      const fresh = await app.request({ url: '/current/list', silent: true, timeout: 6000 });
+      if (Array.isArray(fresh) && fresh.length > 0 && !app.globalData.lastRequestWasOffline) {
+        app.globalData.ratesCache = app.globalData.ratesCache || {};
+        app.globalData.ratesCache.current = fresh;
+        this.applyData(fresh, '实时数据');
+      } else if (!instant) {
+        this.setData({ loading: false, productList: [], allProducts: [], productCount: 0, updateTime: '暂无数据' });
+      }
+    } catch (error) {
+      console.warn('实时数据不可用，使用内置最新数据:', error);
+      if (!instant) {
+        this.setData({ loading: false, productList: [], allProducts: [], productCount: 0, updateTime: '暂无数据' });
+      }
+    }
+    this.setData({ loading: false });
+  },
+
+  applyData(data, source, snapshotTime) {
+    if (!Array.isArray(data) || data.length === 0) {
+      this.setData({
+        loading: false,
+        dataSource: source,
+        productList: [],
+        allProducts: [],
+        productCount: 0,
+        updateTime: '暂无数据'
+      });
+      return;
+    }
+
+    const formattedData = data.map(item => ({
+      id: item.id,
+      bankName: item.bank_name,
+      productName: item.product_name || '活期理财',
+      rate: item.rate,
+      minAmount: item.min_amount,
+      updateTime: this.formatTime(item.update_time)
+    }));
+
+    const latestTime = data.reduce((latest, item) => {
+      const time = new Date(item.update_time).getTime();
+      return Number.isFinite(time) && time > latest ? time : latest;
+    }, 0);
+
+    this.setData({
+      dataSource: source,
+      allProducts: formattedData,
+      updateTime: latestTime ? this.formatDateTime(latestTime) : (snapshotTime || this.data.updateTime || ''),
+      loading: false
+    });
+
+    this.calculateTopRates();
+    this.applyFilterAndSort();
   },
 
   calculateTopRates() {
@@ -177,5 +217,16 @@ Page({
     const hours = String(date.getHours()).padStart(2, '0');
     const minutes = String(date.getMinutes()).padStart(2, '0');
     return `${year}-${month}-${day} ${hours}:${minutes}`;
+  },
+
+  onShareAppMessage() {
+    return {
+      title: '活钱理财 - 银行活期利率实时排行',
+      path: '/pages/current/current'
+    };
+  },
+
+  onShareTimeline() {
+    return { title: '活钱理财 - 银行活期利率实时排行' };
   }
 });

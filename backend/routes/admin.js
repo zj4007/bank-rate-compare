@@ -31,7 +31,10 @@ router.use((req, res, next) => {
     });
   }
 
-  if (req.get('X-Admin-Token') !== process.env.ADMIN_TOKEN) {
+  const got = req.get('X-Admin-Token');
+  console.log('[admin auth] got:', JSON.stringify(got), 'expected:', JSON.stringify(process.env.ADMIN_TOKEN), 'match:', got === process.env.ADMIN_TOKEN);
+
+  if (got !== process.env.ADMIN_TOKEN) {
     return res.status(401).json({
       code: 401,
       message: '管理口令错误'
@@ -213,6 +216,70 @@ router.delete('/rates/:type/:id', async (req, res) => {
   } catch (dbError) {
     console.error('后台删除利率失败:', dbError);
     res.status(500).json({ code: -1, message: '删除利率失败' });
+  }
+});
+
+// ========== 用户管理 ==========
+
+router.get('/users', async (req, res) => {
+  try {
+    const [rows] = await pool.query(`
+      SELECT id, openid, nickname, avatar_url, is_vip, vip_expire_time, created_at
+      FROM users
+      ORDER BY id DESC
+      LIMIT 200
+    `);
+    res.json({ code: 0, data: rows });
+  } catch (error) {
+    console.error('后台获取用户列表失败:', error);
+    res.status(500).json({ code: -1, message: '获取用户列表失败' });
+  }
+});
+
+router.delete('/users/:id', async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) return res.status(400).json({ code: -1, message: '无效的用户 ID' });
+
+  try {
+    const [result] = await pool.query('DELETE FROM users WHERE id = ?', [id]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ code: -1, message: '用户不存在' });
+    }
+    res.json({ code: 0, data: { deleted: result.affectedRows } });
+  } catch (error) {
+    console.error('后台删除用户失败:', error);
+    res.status(500).json({ code: -1, message: '删除用户失败' });
+  }
+});
+
+router.get('/stats', async (req, res) => {
+  try {
+    const [[uc]] = await pool.query('SELECT COUNT(*) AS total FROM users');
+    const [[vt]] = await pool.query('SELECT COUNT(*) AS total FROM users WHERE is_vip = 1');
+    const [td] = await pool.query(
+      `SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS d, COUNT(*) AS c
+       FROM users
+       GROUP BY DATE_FORMAT(created_at, '%Y-%m-%d')
+       ORDER BY d DESC LIMIT 7`
+    );
+    const [rc] = await pool.query(
+      `SELECT 'current_rates' AS t, COUNT(*) AS c FROM current_rates
+       UNION ALL SELECT 'fixed_rates', COUNT(*) FROM fixed_rates
+       UNION ALL SELECT 'usd_rates', COUNT(*) FROM usd_rates`
+    );
+
+    res.json({
+      code: 0,
+      data: {
+        totalUsers: uc.total,
+        vipUsers: vt.total,
+        recentDays: td,
+        rates: rc
+      }
+    });
+  } catch (error) {
+    console.error('后台统计失败:', error);
+    res.status(500).json({ code: -1, message: '统计失败' });
   }
 });
 

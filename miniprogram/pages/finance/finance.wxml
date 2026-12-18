@@ -21,6 +21,11 @@
       <text class="overview-value">{{upcomingMaturity}}</text>
       <text class="overview-label">即将到期</text>
     </view>
+    <view class="overview-item matured-count">
+      <view class="overview-icon">✅</view>
+      <text class="overview-value">{{maturedCount}}</text>
+      <text class="overview-label">已到期</text>
+    </view>
   </view>
 
   <view class="action-buttons">
@@ -57,7 +62,7 @@
       <view class="product-item" wx:for="{{products}}" wx:key="id" bindtap="viewProduct" data-item="{{item}}">
         <view class="product-header">
           <text class="bank-name">{{item.bankName}}</text>
-          <text class="product-type {{item.type === 'current' ? 'current' : item.type === 'fixed' ? 'fixed' : 'usd'}}">{{item.type === 'current' ? '活期' : item.type === 'fixed' ? '定期' : '美元'}}</text>
+          <text class="product-type {{item.type === 'current' ? 'current' : item.type === 'fixed' ? 'fixed' : item.type === 'usd' ? 'usd' : 'finance'}}">{{item.type === 'current' ? '活期' : item.type === 'fixed' ? '定期' : item.type === 'usd' ? '美元' : '理财'}}</text>
         </view>
         <view class="product-info">
           <text class="product-name">{{item.productName}}</text>
@@ -74,7 +79,8 @@
           </view>
           <view class="term-item">
             <text class="term-label">到期</text>
-            <text class="term-value {{item.daysUntilMaturity <= 30 ? 'warning' : ''}}">{{item.daysUntilMaturity}}天</text>
+            <text wx:if="{{item.isMatured}}" class="term-value matured">已到期</text>
+            <text wx:else class="term-value {{item.daysUntilMaturity <= 30 ? 'warning' : ''}}">{{item.daysUntilMaturity}}天</text>
           </view>
         </view>
         <view class="product-footer">
@@ -127,6 +133,10 @@
               <picker class="picker" range="{{termOptions}}" bindchange="handleTermChange" value="{{newProduct.termIndex}}">
                 <text class="picker-text">{{termOptions[newProduct.termIndex]}}</text>
               </picker>
+            </view>
+            <view wx:if="{{newProduct.term === '自定义'}}" class="form-input-with-unit" style="margin-top: 12rpx;">
+              <input class="form-input" type="number" placeholder="请输入天数" bindinput="handleCustomDays" value="{{newProduct.customDays}}"></input>
+              <text class="input-unit">天</text>
             </view>
           </view>
         </view>

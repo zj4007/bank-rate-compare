@@ -5,6 +5,7 @@ Page({
     amount: '',
     rate: '',
     termIndex: 0,
+    customDays: '',
     termOptions: [
       { label: '1个月', value: 1, unit: 'month' },
       { label: '3个月', value: 3, unit: 'month' },
@@ -12,7 +13,8 @@ Page({
       { label: '1年', value: 1, unit: 'year' },
       { label: '2年', value: 2, unit: 'year' },
       { label: '3年', value: 3, unit: 'year' },
-      { label: '5年', value: 5, unit: 'year' }
+      { label: '5年', value: 5, unit: 'year' },
+      { label: '自定义', value: 0, unit: 'custom' }
     ],
     interestType: 'simple',
     result: null,
@@ -37,8 +39,13 @@ Page({
 
   onTermChange(e) {
     this.setData({
-      termIndex: parseInt(e.detail.value)
+      termIndex: parseInt(e.detail.value),
+      customDays: ''
     });
+  },
+
+  onCustomDaysInput(e) {
+    this.setData({ customDays: e.detail.value });
   },
 
   selectInterestType(e) {
@@ -69,27 +76,29 @@ Page({
     const interestType = this.data.interestType;
 
     if (!amount || amount <= 0) {
-      wx.showToast({
-        title: '请输入有效的存款金额',
-        icon: 'none'
-      });
+      wx.showToast({ title: '请输入有效的存款金额', icon: 'none' });
       return;
     }
-
     if (!rate || rate <= 0) {
-      wx.showToast({
-        title: '请输入有效的年利率',
-        icon: 'none'
-      });
+      wx.showToast({ title: '请输入有效的年利率', icon: 'none' });
       return;
     }
 
-    let interest = 0;
-    let total = 0;
-    let dailyInterest = 0;
-    let days = 0;
+    // 自定义天数校验
+    let customDays = 0;
+    if (term.unit === 'custom') {
+      customDays = parseInt(this.data.customDays);
+      if (!customDays || customDays <= 0) {
+        wx.showToast({ title: '请输入自定义天数', icon: 'none' });
+        return;
+      }
+    }
 
-    if (term.unit === 'month') {
+    let interest = 0, total = 0, dailyInterest = 0, days = 0;
+
+    if (term.unit === 'custom') {
+      days = customDays;
+    } else if (term.unit === 'month') {
       days = term.value * 30;
     } else {
       days = term.value * 365;
@@ -98,20 +107,24 @@ Page({
     if (interestType === 'simple') {
       interest = amount * (rate / 100) * (days / 365);
     } else {
-      const monthlyRate = rate / 100 / 12;
+      // 复利：按月复利
       let months = 0;
-
-      if (term.unit === 'month') {
+      if (term.unit === 'custom') {
+        months = Math.floor(days / 30);
+      } else if (term.unit === 'month') {
         months = term.value;
       } else {
         months = term.value * 12;
       }
-
+      const monthlyRate = rate / 100 / 12;
       interest = amount * Math.pow(1 + monthlyRate, months) - amount;
     }
 
     total = amount + interest;
     dailyInterest = interest / days;
+
+    // 显示标签
+    const termLabel = term.unit === 'custom' ? `${customDays}天` : term.label;
 
     const principalPercent = Math.round((amount / total) * 100);
     const interestPercent = 100 - principalPercent;
@@ -123,7 +136,7 @@ Page({
       principal: amount.toFixed(2),
       interest: interest.toFixed(2),
       total: total.toFixed(2),
-      term: term.label,
+      term: termLabel,
       rate: rate.toFixed(2),
       interestType: interestType === 'simple' ? '单利' : '复利',
       dailyInterest: dailyInterest.toFixed(2),
@@ -220,5 +233,16 @@ Page({
         icon: 'success'
       });
     }
+  },
+
+  onShareAppMessage() {
+    return {
+      title: '收益计算器 - 存款利息一键算出',
+      path: '/pages/calculator/calculator'
+    };
+  },
+
+  onShareTimeline() {
+    return { title: '收益计算器 - 存款利息一键算出' };
   }
 });

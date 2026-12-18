@@ -2,7 +2,7 @@
   <view class="login-header">
     <image class="logo" src="{{userIcon}}" mode="aspectFit"></image>
     <text class="title">欢迎登录</text>
-    <text class="subtitle">银行利率对比小程序</text>
+    <text class="subtitle">存利比 · 银行利率对比</text>
   </view>
 
   <view class="login-content">
@@ -15,35 +15,55 @@
         </view>
         <view class="info-item">
           <text class="info-icon">✓</text>
-          <text class="info-text">收藏关注的银行和产品</text>
+          <text class="info-text">财务管家记录存款资产</text>
         </view>
         <view class="info-item">
           <text class="info-icon">✓</text>
-          <text class="info-text">查看浏览历史记录</text>
+          <text class="info-text">收益计算与到期提醒</text>
         </view>
         <view class="info-item">
           <text class="info-icon">✓</text>
-          <text class="info-text">开通VIP享受更多特权</text>
+          <text class="info-text">数据按微信账号独立保存</text>
         </view>
       </view>
     </view>
 
-    <view class="button-group">
-      <button class="login-btn" open-type="getPhoneNumber" bindgetphonenumber="getPhoneNumber">
-        <text class="btn-icon">📱</text>
-        <text class="btn-text">微信手机号快速登录</text>
+    <view class="profile-card">
+      <button class="avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+        <image wx:if="{{avatarUrl}}" class="avatar-img" src="{{avatarUrl}}" mode="aspectFill"></image>
+        <view wx:else class="avatar-ph">👤</view>
+        <view class="avatar-badge">+</view>
       </button>
-      
-      <button class="skip-btn" bindtap="skipLogin">
-        <text class="btn-text">暂不登录，先看看</text>
-      </button>
+      <view class="profile-fields">
+        <text class="profile-label">{{avatarUrl ? '头像已获取' : '点左侧圆圈获取微信头像'}}</text>
+        <input
+          class="nickname-input"
+          type="nickname"
+          placeholder="点击获取微信昵称"
+          placeholder-style="color: rgba(255,255,255,0.65)"
+          value="{{nickname}}"
+          focus="{{nicknameFocus}}"
+          bindinput="onNicknameInput"
+          bindblur="onNicknameBlur"
+        />
+      </view>
     </view>
 
     <view class="privacy-tip">
-      <text class="privacy-text">登录即表示您同意</text>
-      <text class="privacy-link">《用户协议》</text>
-      <text class="privacy-text">和</text>
-      <text class="privacy-link">《隐私政策》</text>
+      <checkbox-group bindchange="onAgreeChange">
+        <label class="agree-label">
+          <checkbox value="agree" checked="{{agreed}}" color="#07c160" />
+          <text class="privacy-text">我已阅读并同意</text>
+          <text class="privacy-link">《用户协议》</text>
+          <text class="privacy-text">和</text>
+          <text class="privacy-link">《隐私政策》</text>
+        </label>
+      </checkbox-group>
     </view>
+
+    <button class="login-btn {{canSubmit ? '' : 'login-btn-disabled'}}" bindtap="onLoginTap">
+      <text class="btn-icon">💚</text>
+      <text class="btn-text">{{loading ? '登录中...' : '注册登录'}}</text>
+    </button>
   </view>
 </view>

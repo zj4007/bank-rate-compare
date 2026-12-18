@@ -36,17 +36,11 @@ Page({
 
   navigateTo(e) {
     const url = e.currentTarget.dataset.url;
-    const tabPages = ['/pages/index/index', '/pages/vip/vip', '/pages/user/user'];
-    
-    if (tabPages.includes(url)) {
-      wx.switchTab({ url });
-    } else {
-      wx.navigateTo({ url });
-    }
+    getApp().guardNavigate(url);
   },
 
   navigateToUser() {
-    wx.navigateTo({ url: '/pages/user/user' });
+    getApp().guardNavigate('/pages/user/user');
   },
 
   navigateToAdmin() {
@@ -55,9 +49,7 @@ Page({
 
   viewDetail(e) {
     const item = e.currentTarget.dataset.item;
-    wx.navigateTo({
-      url: `/pages/detail/detail?type=fixed&id=${item.id}`
-    });
+    getApp().guardNavigate(`/pages/detail/detail?type=fixed&id=${item.id}`);
   },
 
   formatTime(time) {
@@ -65,5 +57,18 @@ Page({
     const hours = date.getHours().toString().padStart(2, '0');
     const minutes = date.getMinutes().toString().padStart(2, '0');
     return `${hours}:${minutes}`;
+  },
+
+  onShareAppMessage() {
+    return {
+      title: '存钱比智能比价工具 - 银行存款利率实时查询',
+      path: '/pages/index/index'
+    };
+  },
+
+  onShareTimeline() {
+    return {
+      title: '存钱比智能比价工具 - 银行存款利率实时查询'
+    };
   }
 });

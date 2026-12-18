@@ -66,6 +66,16 @@
           <text class="picker-icon">📅</text>
         </view>
       </picker>
+      <view wx:if="{{ termOptions[termIndex].unit === 'custom' }}" class="input-wrapper" style="margin-top: 16rpx;">
+        <input 
+          class="input" 
+          type="number" 
+          placeholder="请输入天数" 
+          value="{{ customDays }}"
+          bindinput="onCustomDaysInput"
+        />
+        <view class="unit">天</view>
+      </view>
     </view>
 
     <view class="form-group">

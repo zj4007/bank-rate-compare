@@ -15,10 +15,10 @@
 .clear-icon { font-size: 32rpx; color: #999; padding: 12rpx; background: rgba(0,0,0,0.05); border-radius: 50%; }
 
 .sort-bar { padding: 8rpx 24rpx 24rpx; position: relative; z-index: 2; }
-.sort-scroll { white-space: nowrap; }
-.sort-chip { display: inline-flex; align-items: center; padding: 14rpx 28rpx; margin-right: 16rpx; background: #fff; border-radius: 40rpx; font-size: 26rpx; color: #666; font-weight: 500; box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.06); border: 2rpx solid transparent; transition: all 0.25s ease; }
-.sort-chip.active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; font-weight: 800; border: 3rpx solid #5a6fd6; box-shadow: 0 8rpx 28rpx rgba(102,126,234,0.55), 0 0 0 4rpx rgba(102,126,234,0.15); transform: scale(1.05); }
-.sort-arrow { margin-left: 8rpx; font-size: 22rpx; }
+.sort-scroll { display: flex; gap: 12rpx; }
+.sort-chip { flex: 1; display: flex; align-items: center; justify-content: center; padding: 16rpx 0; background: #fff; border-radius: 20rpx; font-size: 26rpx; color: #666; font-weight: 600; box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.06); border: 2rpx solid rgba(102,126,234,0.12); transition: all 0.25s ease; }
+.sort-chip.active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; font-weight: 800; border: 2rpx solid #5a6fd6; box-shadow: 0 6rpx 20rpx rgba(102,126,234,0.45); }
+.sort-arrow { margin-left: 6rpx; font-size: 22rpx; }
 
 .card-list { padding: 0 24rpx; position: relative; z-index: 2; }
 .bank-card { background: #fff; border-radius: 24rpx; margin-bottom: 24rpx; box-shadow: 0 8rpx 32rpx rgba(102,126,234,0.1); overflow: hidden; animation: slideUp 0.4s ease-out both; }

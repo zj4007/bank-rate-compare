@@ -9,6 +9,7 @@ Page({
     searchKeyword: '',
     topRates: {},
     updateTime: '',
+    dataSource: '',
     loading: false
   },
 
@@ -33,49 +34,88 @@ Page({
   },
 
   async loadData() {
-    this.setData({ loading: true });
-    try {
-      const data = await app.request({ url: '/usd/list' });
+    // 内置快照 = 从数据库同步的最新真实数据，作为默认来源与兜底
+    const snapshot = app.getRatesSnapshot();
+    const snapshotData = (snapshot && Array.isArray(snapshot.usd) && snapshot.usd.length > 0)
+      ? snapshot.usd
+      : null;
+    const snapshotTime = (snapshot && snapshot.syncedAt) || '';
 
-      const bankMap = new Map();
-      data.forEach(item => {
-        const bankName = item.bank_name;
-        if (!bankMap.has(bankName)) {
-          bankMap.set(bankName, { id: item.id, bankName, _terms: [] });
-        }
-        bankMap.get(bankName)._terms.push({
-          term: item.term,
-          rate: item.rate,
-          minAmount: item.min_amount,
-          minAmountText: this.formatMinAmount(item.min_amount)
-        });
-      });
-
-      const terms = ['1个月', '3个月', '6个月', '1年', '2年', '3年', '5年'];
-      const termOrder = Object.fromEntries(terms.map((t, i) => [t, i]));
-      const formattedData = Array.from(bankMap.values()).map(bank => ({
-        id: bank.id,
-        bankName: bank.bankName,
-        terms: [...bank._terms].sort((a, b) => (termOrder[a.term] ?? 99) - (termOrder[b.term] ?? 99))
-      }));
-
-      const latestTime = data.reduce((latest, item) => {
-        const time = new Date(item.update_time).getTime();
-        return Number.isFinite(time) && time > latest ? time : latest;
-      }, 0);
-
-      this.setData({
-        allProducts: formattedData,
-        updateTime: latestTime ? this.formatDateTime(latestTime) : '',
-        loading: false
-      });
-      this.calculateTopRates();
-      this.applyFilterAndSort();
-    } catch (error) {
-      console.error('加载美元存款数据失败:', error);
-      this.setData({ loading: false });
-      wx.showToast({ title: '数据加载失败', icon: 'none' });
+    // 1. 先用缓存/内置快照立即渲染，页面秒开，不再等网络
+    const cached = app.globalData.ratesCache && app.globalData.ratesCache.usd;
+    const instant = (cached && cached.length > 0) ? cached : snapshotData;
+    if (instant && instant.length > 0) {
+      this.applyData(instant, '最新数据', snapshotTime);
+    } else {
+      this.setData({ loading: true });
     }
+
+    // 2. 后台刷新实时数据，拿到后静默替换
+    try {
+      const fresh = await app.request({ url: '/usd/list', silent: true, timeout: 6000 });
+      if (Array.isArray(fresh) && fresh.length > 0 && !app.globalData.lastRequestWasOffline) {
+        app.globalData.ratesCache = app.globalData.ratesCache || {};
+        app.globalData.ratesCache.usd = fresh;
+        this.applyData(fresh, '实时数据');
+      } else if (!instant) {
+        this.setData({ loading: false, productList: [], allProducts: [], updateTime: '暂无数据' });
+      }
+    } catch (error) {
+      console.warn('实时数据不可用，使用内置最新数据:', error);
+      if (!instant) {
+        this.setData({ loading: false, productList: [], allProducts: [], updateTime: '暂无数据' });
+      }
+    }
+    this.setData({ loading: false });
+  },
+
+  applyData(data, source, snapshotTime) {
+    if (!Array.isArray(data) || data.length === 0) {
+      this.setData({
+        loading: false,
+        dataSource: source,
+        productList: [],
+        allProducts: [],
+        updateTime: '暂无数据'
+      });
+      return;
+    }
+
+    const bankMap = new Map();
+    data.forEach(item => {
+      const bankName = item.bank_name;
+      if (!bankMap.has(bankName)) {
+        bankMap.set(bankName, { id: item.id, bankName, _terms: [] });
+      }
+      bankMap.get(bankName)._terms.push({
+        term: item.term,
+        rate: item.rate,
+        minAmount: item.min_amount,
+        minAmountText: this.formatMinAmount(item.min_amount)
+      });
+    });
+
+    const terms = ['1个月', '3个月', '6个月', '1年', '2年', '3年', '5年'];
+    const termOrder = Object.fromEntries(terms.map((t, i) => [t, i]));
+    const formattedData = Array.from(bankMap.values()).map(bank => ({
+      id: bank.id,
+      bankName: bank.bankName,
+      terms: [...bank._terms].sort((a, b) => (termOrder[a.term] ?? 99) - (termOrder[b.term] ?? 99))
+    }));
+
+    const latestTime = data.reduce((latest, item) => {
+      const time = new Date(item.update_time).getTime();
+      return Number.isFinite(time) && time > latest ? time : latest;
+    }, 0);
+
+    this.setData({
+      dataSource: source,
+      allProducts: formattedData,
+      updateTime: latestTime ? this.formatDateTime(latestTime) : (snapshotTime || this.data.updateTime || ''),
+      loading: false
+    });
+    this.calculateTopRates();
+    this.applyFilterAndSort();
   },
 
   calculateTopRates() {
@@ -147,5 +187,16 @@ Page({
     const d = new Date(timestamp);
     const pad = n => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  },
+
+  onShareAppMessage() {
+    return {
+      title: '美元存款 - 银行美元利率排行',
+      path: '/pages/usd/usd'
+    };
+  },
+
+  onShareTimeline() {
+    return { title: '美元存款 - 银行美元利率排行' };
   }
 });
