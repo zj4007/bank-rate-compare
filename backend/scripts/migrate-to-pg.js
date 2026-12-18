@@ -48,7 +48,7 @@ async function migrate() {
 
     // 逐表迁移
     for (const t of TABLES) {
-      const [rows] = await my.query(`SELECT ${t.columns.map(c => `"${c}"`).join(',')} FROM \`${t.name}\``);
+      const [rows] = await my.query(`SELECT ${t.columns.map(c => `\`${c}\``).join(',')} FROM \`${t.name}\``);
       if (rows.length === 0) {
         console.log(`  ${t.name}: 0 rows (跳过)`);
         continue;
